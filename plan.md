@@ -20,7 +20,7 @@
 ## 3. Modelagem do Domínio (Core)
 - [x] Definir entidades: Produtor, Fazenda.
 - [x] Definir entidades: Safra, Cultura.
-- [ ] Definir objetos de valor: CPF/CNPJ, Área, Endereço.
+- [x] Definir objetos de valor: CPF/CNPJ, Área, Endereço.
 - [ ] Definir agregados e raízes de agregados.
 - [ ] Implementar exceções de domínio.
 - [ ] Implementar serviços de domínio se necessário.
@@ -71,6 +71,9 @@
 - [ ] Adicionar exemplos de payloads e respostas.
 - [ ] Garantir cobertura de testes e qualidade do código.
 - [ ] Publicar repositório e entregar link conforme instruções.
+
+## 11. Bônus
+- [ ] Implementar Django apenas para User Admin (CRUD visual interno, opcional).
 
 ---
 
