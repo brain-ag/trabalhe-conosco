@@ -7,7 +7,9 @@
 - [x] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
 - [x] Configurar pytest para testes automatizados.
 
-## 2. Estrutura Inicial do Projeto (ADR 1: Escolha de estrategia DDD / Clean Archicteture para separar negocio de frameworks)
+## 2. Estrutura Inicial do Projeto 
+** (ADR 1: Escolha de estrategia DDD / Clean Archicteture para separar negocio de frameworks) **
+
 - [x] Criar estrutura de diretórios conforme Clean Architecture:
   - `src/core/domain/`
   - `src/core/application/`
