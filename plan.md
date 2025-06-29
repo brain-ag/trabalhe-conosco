@@ -29,7 +29,7 @@
 - [ ] Definir interfaces (ports) de repositórios e serviços.
 - [ ] Implementar casos de uso:
   - [ ] Cadastro, edição e exclusão de produtores.
-  - [ ] Cadastro e edição de fazendas.
+  - [ ] Cadastro, edição de fazendas.
   - [ ] Cadastro de culturas e safras.
   - [ ] Validação de CPF/CNPJ.
   - [ ] Validação de áreas.
