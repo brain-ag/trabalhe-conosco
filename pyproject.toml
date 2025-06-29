@@ -1,0 +1,26 @@
+[tool.black]
+line-length = 88
+target-version = ['py312']
+
+[tool.ruff]
+line-length = 88
+select = ["E", "F", "W", "C90", "I", "N", "D", "UP", "S", "B", "A", "C4", "T20", "Q", "RUF"]
+ignore = ["D100", "D104"]
+exclude = [".venv", "venv", "build", "dist", "migrations"]
+
+[tool.mypy]
+python_version = 3.12
+ignore_missing_imports = true
+strict = true
+exclude = ["migrations", "tests"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+
+[project]
+name = "techagro"
+version = "0.1.0"
+description = "Backend FastAPI para gestão de produtores rurais (Desafio Brain Agriculture)."
+requires-python = ">=3.12"

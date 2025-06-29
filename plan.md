@@ -1,11 +1,11 @@
 # Plano de Tarefas para Desenvolvimento do Projeto TechAgro
 
-## 1. Preparação do Ambiente
-- [] Configurar repositório Git e versionamento.
-- [ ] Definir e documentar variáveis de ambiente sensíveis (.env.example).
-- [] Configurar Docker e Docker Compose para FastAPI e PostgreSQL.
-- [ ] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
-- [ ] Configurar pytest para testes automatizados.
+## Fase 1. Preparação do Ambiente
+- [x] Configurar repositório Git e versionamento.
+- [x] Definir e documentar variáveis de ambiente sensíveis (.env.example).
+- [x] Configurar Docker e Docker Compose para FastAPI e PostgreSQL.
+- [x] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
+- [x] Configurar pytest para testes automatizados.
 
 ## 2. Estrutura Inicial do Projeto
 - [ ] Criar estrutura de diretórios conforme Clean Architecture:

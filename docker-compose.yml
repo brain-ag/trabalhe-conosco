@@ -4,9 +4,9 @@ services:
     image: postgres:15
     container_name: db_api
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: aiQFome
+      POSTGRES_USER: techagro_user
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: techagro
     ports:
       - "5432:5432"
     volumes:
@@ -19,7 +19,7 @@ services:
       - db
       - redis_cache
     env_file:
-      - ./infra/.env.container
+      - ./infra/.env.exemplo
     restart: always
     deploy:
       replicas: 1 # Defina o número de instâncias, Design System - LOAD BALANCER
