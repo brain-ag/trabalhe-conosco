@@ -3,7 +3,7 @@
 ## Fase 1. Preparação do Ambiente
 - [x] Configurar repositório Git e versionamento.
 - [x] Definir e documentar variáveis de ambiente sensíveis (.env.example).
-- [x] Configurar Docker e Docker Compose para FastAPI e PostgreSQL.
+- [x] Configurar Docker e Docker Compose para FastAPI, PostgreSQL e Redis.
 - [x] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
 - [x] Configurar pytest para testes automatizados.
 
@@ -16,7 +16,8 @@
 - [x] Adicionar arquivos README e documentação inicial em cada camada.
 
 ## 3. Modelagem do Domínio (Core)
-- [ ] Definir entidades: Produtor, Fazenda, Safra, Cultura.
+- [x] Definir entidades: Produtor, Fazenda.
+- [x] Definir entidades: Safra, Cultura.
 - [ ] Definir objetos de valor: CPF/CNPJ, Área, Endereço.
 - [ ] Definir agregados e raízes de agregados.
 - [ ] Implementar exceções de domínio.
