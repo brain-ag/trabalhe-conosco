@@ -7,7 +7,7 @@
 - [x] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
 - [x] Configurar pytest para testes automatizados.
 
-## 2. Estrutura Inicial do Projeto
+## 2. Estrutura Inicial do Projeto (ADR 1: Escolha de estrategia DDD / Clean Archicteture para separar negocio de frameworks)
 - [x] Criar estrutura de diretórios conforme Clean Architecture:
   - `src/core/domain/`
   - `src/core/application/`
@@ -50,14 +50,14 @@
 - [ ] Escrever testes de integração para endpoints da API.
 - [ ] Escrever testes end-to-end (E2E) para fluxos principais.
 
-## 8. Dashboard e Relatórios
+## 8. Dashboard e Relatórios (ADR 1: Usar Django para acelerar um ambiente Admin)
 - [ ] Implementar endpoints para dashboard:
   - [ ] Total de fazendas cadastradas.
   - [ ] Total de hectares registrados.
   - [ ] Gráficos de pizza por estado, cultura e uso do solo.
 - [ ] Implementar lógica de agregação e consulta para relatórios.
 
-## 9. Observabilidade e Segurança
+## 9. Observabilidade e Segurança ( ADR 2: Usar Opentelemitry com Docker-compose projeto tempo )
 - [ ] Implementar logging estruturado.
 - [ ] Implementar autenticação e autorização (JWT).
 - [ ] Validar entradas rigorosamente.

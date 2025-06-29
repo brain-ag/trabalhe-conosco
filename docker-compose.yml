@@ -21,7 +21,7 @@ services:
       - ./infra/.env.exemplo
     restart: always
     deploy:
-      replicas: 2 # Para load balancing, aumente o número de réplicas
+      replicas: 1 # Para load balancing, aumente o número de réplicas
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
       interval: 10s
