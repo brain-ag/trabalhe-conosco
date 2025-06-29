@@ -1,0 +1,74 @@
+# Plano de Tarefas para Desenvolvimento do Projeto TechAgro
+
+## 1. Preparação do Ambiente
+- [] Configurar repositório Git e versionamento.
+- [ ] Definir e documentar variáveis de ambiente sensíveis (.env.example).
+- [] Configurar Docker e Docker Compose para FastAPI e PostgreSQL.
+- [ ] Configurar ferramentas de lint (Ruff), formatação (Black) e tipagem (Mypy).
+- [ ] Configurar pytest para testes automatizados.
+
+## 2. Estrutura Inicial do Projeto
+- [ ] Criar estrutura de diretórios conforme Clean Architecture:
+  - `src/core/domain/`
+  - `src/core/application/`
+  - `src/infrastructure/`
+  - `src/presentation/api/`
+- [ ] Adicionar arquivos README e documentação inicial em cada camada.
+
+## 3. Modelagem do Domínio (Core)
+- [ ] Definir entidades: Produtor, Fazenda, Safra, Cultura.
+- [ ] Definir objetos de valor: CPF/CNPJ, Área, Endereço.
+- [ ] Definir agregados e raízes de agregados.
+- [ ] Implementar exceções de domínio.
+- [ ] Implementar serviços de domínio se necessário.
+
+## 4. Camada de Aplicação (Application)
+- [ ] Definir interfaces (ports) de repositórios e serviços.
+- [ ] Implementar casos de uso:
+  - [ ] Cadastro, edição e exclusão de produtores.
+  - [ ] Cadastro e edição de fazendas.
+  - [ ] Cadastro de culturas e safras.
+  - [ ] Validação de CPF/CNPJ.
+  - [ ] Validação de áreas.
+- [ ] Definir DTOs (Pydantic) para entrada e saída.
+
+## 5. Infraestrutura (Infrastructure)
+- [ ] Implementar repositórios concretos usando SQLAlchemy para PostgreSQL.
+- [ ] Configurar conexão e migração de banco de dados.
+- [ ] Implementar adaptadores para serviços externos (se necessário).
+- [ ] Configurar logging e utilitários.
+
+## 6. Camada de Apresentação/API (Presentation)
+- [ ] Implementar routers FastAPI para endpoints RESTful.
+- [ ] Implementar schemas Pydantic para validação e serialização.
+- [ ] Configurar injeção de dependências (DI) dos casos de uso e repositórios.
+- [ ] Implementar tratamento de erros e respostas HTTP adequadas.
+
+## 7. Testes
+- [ ] Escrever testes unitários para entidades, casos de uso e repositórios.
+- [ ] Escrever testes de integração para endpoints da API.
+- [ ] Escrever testes end-to-end (E2E) para fluxos principais.
+
+## 8. Dashboard e Relatórios
+- [ ] Implementar endpoints para dashboard:
+  - [ ] Total de fazendas cadastradas.
+  - [ ] Total de hectares registrados.
+  - [ ] Gráficos de pizza por estado, cultura e uso do solo.
+- [ ] Implementar lógica de agregação e consulta para relatórios.
+
+## 9. Observabilidade e Segurança
+- [ ] Implementar logging estruturado.
+- [ ] Implementar autenticação e autorização (JWT).
+- [ ] Validar entradas rigorosamente.
+- [ ] Proteger contra vulnerabilidades comuns de API.
+
+## 10. Documentação e Entrega
+- [ ] Documentar endpoints com OpenAPI/Swagger.
+- [ ] Atualizar README com instruções de uso, build e testes.
+- [ ] Adicionar exemplos de payloads e respostas.
+- [ ] Garantir cobertura de testes e qualidade do código.
+- [ ] Publicar repositório e entregar link conforme instruções.
+
+---
+
+Este plano segue os requisitos do desafio, Clean Architecture, DDD, SOLID e boas práticas de Python, garantindo escalabilidade, manutenibilidade e testabilidade.

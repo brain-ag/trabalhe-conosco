@@ -32,8 +32,7 @@ MANIFEST
 *.spec
 
 
-# Ignore all files in .github except for workflows
-.github/*
+# Ignore all files in .vscode directory
 .vscode
 
 # Installer logs
