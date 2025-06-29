@@ -21,9 +21,9 @@
 - [x] Definir entidades: Produtor, Fazenda.
 - [x] Definir entidades: Safra, Cultura.
 - [x] Definir objetos de valor: CPF/CNPJ, Área, Endereço.
-- [ ] Definir agregados e raízes de agregados.
-- [ ] Implementar exceções de domínio.
-- [ ] Implementar serviços de domínio se necessário.
+- [x] Definir agregados e raízes de agregados.
+- [x] Implementar exceções de domínio.
+- [x] Implementar serviços de domínio se necessário.
 
 ## 4. Camada de Aplicação (Application)
 - [ ] Definir interfaces (ports) de repositórios e serviços.
