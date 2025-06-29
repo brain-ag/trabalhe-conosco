@@ -8,12 +8,12 @@
 - [x] Configurar pytest para testes automatizados.
 
 ## 2. Estrutura Inicial do Projeto
-- [ ] Criar estrutura de diretórios conforme Clean Architecture:
+- [x] Criar estrutura de diretórios conforme Clean Architecture:
   - `src/core/domain/`
   - `src/core/application/`
   - `src/infrastructure/`
   - `src/presentation/api/`
-- [ ] Adicionar arquivos README e documentação inicial em cada camada.
+- [x] Adicionar arquivos README e documentação inicial em cada camada.
 
 ## 3. Modelagem do Domínio (Core)
 - [ ] Definir entidades: Produtor, Fazenda, Safra, Cultura.

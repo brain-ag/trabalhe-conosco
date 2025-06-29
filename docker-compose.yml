@@ -19,7 +19,7 @@ services:
       - db
       - redis_cache
     env_file:
-      - ./infra/.env.exemplo
+      - ./.env.exemplo
     restart: always
     deploy:
       replicas: 1 # Defina o número de instâncias, Design System - LOAD BALANCER
@@ -35,7 +35,7 @@ services:
     ports:
       - "8000:80"
     volumes:
-      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+      - .nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - api
     restart: always
