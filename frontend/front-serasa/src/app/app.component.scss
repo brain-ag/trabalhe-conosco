@@ -1,0 +1,24 @@
+/* Container principal com flex para sidebar + conteúdo lado a lado */
+.main-container {
+  display: flex;
+  height: calc(100vh - 128px); /* altura total da viewport menos header e footer (ajuste o valor conforme seu header/footer) */
+  overflow: hidden; /* evita scroll horizontal */
+}
+
+/* Sidebar com largura fixa */
+app-sidebar {
+  width: 220px; /* largura fixa para sidebar */
+  flex-shrink: 0; /* não encolher */
+  height: 100%;
+  overflow-y: auto; /* scroll vertical se precisar */
+  border-right: 1px solid #ddd; /* opcional, para separar visualmente */
+}
+
+/* Conteúdo principal ocupa o restante */
+.content-area {
+  flex-grow: 1;
+  height: 100%;
+  overflow-y: auto; /* scroll vertical para o conteúdo */
+  padding: 16px;
+  background-color: #fafafa; /* cor de fundo opcional */
+}
