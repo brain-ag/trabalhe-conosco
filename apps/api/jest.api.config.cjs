@@ -5,6 +5,7 @@ module.exports = {
   testEnvironment: 'node',
   testRegex: 'test/.*\\.api\\.int-spec\\.ts$',
   testTimeout: 60000,
+  maxWorkers: 1,
   transform: {
     '^.+\\.(t|j)s$': [
       '@swc/jest',

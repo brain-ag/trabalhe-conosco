@@ -216,6 +216,51 @@ describe('Farm API (PostgreSQL)', () => {
     });
   });
 
+  it('deletes a farm aggregate including related harvests and crops', async () => {
+    const producerId = await createProducer();
+    const created = await request(server())
+      .post(`/api/v1/producers/${producerId}/farms`)
+      .send(validFarmBody)
+      .expect(201);
+
+    const harvestId = randomUUID();
+    const cropId = randomUUID();
+    const client = createPersistenceClient(testDatabaseUrl);
+    await client.harvest.create({
+      data: {
+        id: harvestId,
+        farmId: created.body.id,
+        label: 'Safra 2021',
+        labelKey: 'safra 2021'
+      }
+    });
+    await client.crop.create({
+      data: {
+        id: cropId,
+        name: 'Soja',
+        normalizedName: 'soja'
+      }
+    });
+    await client.harvestCrop.create({
+      data: {
+        harvestId,
+        cropId
+      }
+    });
+    await disconnectPersistenceClient(client);
+
+    await request(server())
+      .delete(`/api/v1/farms/${created.body.id}`)
+      .expect(204);
+
+    const verify = createPersistenceClient(testDatabaseUrl);
+    expect(await verify.farm.count()).toBe(0);
+    expect(await verify.harvest.count()).toBe(0);
+    expect(await verify.harvestCrop.count()).toBe(0);
+    expect(await verify.crop.count()).toBe(0);
+    await disconnectPersistenceClient(verify);
+  });
+
   it('exposes OpenAPI document including farm paths and decimal fields', async () => {
     const response = await request(server()).get('/openapi.json').expect(200);
     expect(response.body.paths['/api/v1/producers/{producerId}/farms']).toBeDefined();

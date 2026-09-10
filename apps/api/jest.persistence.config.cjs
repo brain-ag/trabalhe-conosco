@@ -5,6 +5,8 @@ module.exports = {
   testEnvironment: 'node',
   testRegex: 'test/.*\\.persistence\\.int-spec\\.ts$',
   testTimeout: 60000,
+  maxWorkers: 1,
+  transformIgnorePatterns: ['/node_modules/(?!@nestjs/)'],
   transform: {
     '^.+\\.(t|j)s$': [
       '@swc/jest',

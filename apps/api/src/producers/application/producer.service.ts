@@ -106,13 +106,6 @@ export class ProducerService {
 
   async delete(id: string): Promise<void> {
     await this.requireProducer(id);
-    const farmCount = await this.producers.countFarmsByProducerId(id);
-    if (farmCount > 0) {
-      throw new ApplicationError(
-        'RESOURCE_CONFLICT',
-        'Producer cannot be deleted while related farms exist'
-      );
-    }
     await this.producers.delete(id);
   }
 

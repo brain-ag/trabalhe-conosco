@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ApplicationError } from '../../../platform/errors/application.error';
+import { removeHarvestsWithCropCleanup } from '../../../platform/persistence/crop-cleanup';
 import {
   fromFarmAreaDecimals,
   toFarmAreaDecimals,
@@ -80,7 +81,17 @@ export class PrismaFarmRepository implements FarmRepository {
 
   async delete(id: string): Promise<void> {
     try {
-      await this.prisma.farm.delete({ where: { id } });
+      await this.prisma.$transaction(async (tx) => {
+        const harvests = await tx.harvest.findMany({
+          where: { farmId: id },
+          select: { id: true }
+        });
+        await removeHarvestsWithCropCleanup(
+          tx,
+          harvests.map((harvest) => harvest.id)
+        );
+        await tx.farm.delete({ where: { id } });
+      });
     } catch (error) {
       this.rethrowKnown(error);
     }

@@ -89,7 +89,9 @@ export async function createApp(
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Brain Agriculture API')
-    .setDescription('Producer and Farm API for Brain Agriculture v2')
+    .setDescription(
+      'Producer, Farm, and Harvest/Crop association API for Brain Agriculture v2'
+    )
     .setVersion('0.1.0')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);

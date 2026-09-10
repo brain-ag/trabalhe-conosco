@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ApplicationError } from '../../../platform/errors/application.error';
+import { removeHarvestsWithCropCleanup } from '../../../platform/persistence/crop-cleanup';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { Producer } from '../../domain/producer';
 import {
@@ -69,14 +70,31 @@ export class PrismaProducerRepository implements ProducerRepository {
 
   async delete(id: string): Promise<void> {
     try {
-      await this.prisma.producer.delete({ where: { id } });
+      await this.prisma.$transaction(async (tx) => {
+        const farms = await tx.farm.findMany({
+          where: { producerId: id },
+          select: { id: true }
+        });
+        const farmIds = farms.map((farm) => farm.id);
+        const harvests =
+          farmIds.length === 0
+            ? []
+            : await tx.harvest.findMany({
+                where: { farmId: { in: farmIds } },
+                select: { id: true }
+              });
+        await removeHarvestsWithCropCleanup(
+          tx,
+          harvests.map((harvest) => harvest.id)
+        );
+        if (farmIds.length > 0) {
+          await tx.farm.deleteMany({ where: { id: { in: farmIds } } });
+        }
+        await tx.producer.delete({ where: { id } });
+      });
     } catch (error) {
       this.rethrowKnown(error);
     }
-  }
-
-  async countFarmsByProducerId(producerId: string): Promise<number> {
-    return await this.prisma.farm.count({ where: { producerId } });
   }
 
   private map(record: {

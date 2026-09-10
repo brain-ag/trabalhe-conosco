@@ -210,16 +210,19 @@ describe('Producer API (PostgreSQL)', () => {
       .expect(404);
   });
 
-  it('rejects delete when producer has farms due to restrictive relationship', async () => {
+  it('deletes a producer aggregate including related farms, harvests, and crops', async () => {
     const created = await request(server())
       .post('/api/v1/producers')
       .send({ document: '39053344705', name: 'With farm' })
       .expect(201);
 
+    const farmId = randomUUID();
+    const harvestId = randomUUID();
+    const cropId = randomUUID();
     const client = createPersistenceClient(testDatabaseUrl);
     await client.farm.create({
       data: {
-        id: randomUUID(),
+        id: farmId,
         producerId: created.body.id,
         name: 'Farm',
         city: 'City',
@@ -231,13 +234,40 @@ describe('Producer API (PostgreSQL)', () => {
         })
       }
     });
+    await client.harvest.create({
+      data: {
+        id: harvestId,
+        farmId,
+        label: 'Safra 2021',
+        labelKey: 'safra 2021'
+      }
+    });
+    await client.crop.create({
+      data: {
+        id: cropId,
+        name: 'Milho',
+        normalizedName: 'milho'
+      }
+    });
+    await client.harvestCrop.create({
+      data: {
+        harvestId,
+        cropId
+      }
+    });
     await disconnectPersistenceClient(client);
 
-    const response = await request(server())
+    await request(server())
       .delete(`/api/v1/producers/${created.body.id}`)
-      .expect(409);
+      .expect(204);
 
-    expect(response.body.error.code).toBe('RESOURCE_CONFLICT');
+    const verify = createPersistenceClient(testDatabaseUrl);
+    expect(await verify.producer.count()).toBe(0);
+    expect(await verify.farm.count()).toBe(0);
+    expect(await verify.harvest.count()).toBe(0);
+    expect(await verify.harvestCrop.count()).toBe(0);
+    expect(await verify.crop.count()).toBe(0);
+    await disconnectPersistenceClient(verify);
   });
 
   it('exposes OpenAPI document including producer paths', async () => {
