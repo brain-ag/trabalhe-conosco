@@ -1,0 +1,11 @@
+module.exports = {
+  displayName: 'web',
+  moduleFileExtensions: ['js', 'json', 'ts', 'tsx'],
+  rootDir: '.',
+  setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  testEnvironment: 'jsdom',
+  testRegex: '.*\\.(test|spec)\\.tsx?$',
+  transform: {
+    '^.+\\.(t|j)sx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }]
+  }
+};

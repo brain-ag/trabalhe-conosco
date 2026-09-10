@@ -1,0 +1,12 @@
+.git
+.aios-core
+.codex
+.env
+.env.*
+!.env.example
+node_modules
+coverage
+dist
+build
+*.log
+*.tsbuildinfo

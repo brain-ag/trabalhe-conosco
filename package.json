@@ -1,0 +1,43 @@
+{
+  "name": "agro-brain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brain Agriculture v2 fullstack technical test",
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "overrides": {
+    "deepmerge-ts": "8.0.2",
+    "mysql2": "3.24.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:api": "npm run dev --workspace @agro-brain/api",
+    "dev:web": "npm run dev --workspace @agro-brain/web",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "prisma:version": "prisma --version"
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.2",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "@types/node": "24.13.4",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "jest": "30.5.1",
+    "prisma": "7.10.0",
+    "ts-jest": "29.4.12",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.0"
+  }
+}
