@@ -1,16 +1,9 @@
-import 'reflect-metadata';
-import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { createApp } from './create-app';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule,
-    new FastifyAdapter()
-  );
+  const app = await createApp({ enableSwaggerUi: true });
   const port = process.env.PORT ?? '3000';
-
-  await app.listen(Number.parseInt(port, 10));
+  await app.listen(Number.parseInt(port, 10), '0.0.0.0');
 }
 
 void bootstrap();

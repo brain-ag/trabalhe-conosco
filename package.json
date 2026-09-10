@@ -31,6 +31,9 @@
     "prisma:migrate:status": "prisma migrate status",
     "prisma:version": "prisma --version"
   },
+  "dependencies": {
+    "@fastify/static": "10.1.3"
+  },
   "devDependencies": {
     "@swc/core": "1.16.2",
     "@swc/jest": "0.2.39",
