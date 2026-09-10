@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Producer {
+  id        String   @id @db.Uuid
+  document  String   @unique(map: "producers_document_unique") @db.VarChar(14)
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  farms     Farm[]
+
+  @@map("producers")
+}
+
+model Farm {
+  id               String    @id @db.Uuid
+  producerId       String    @map("producer_id") @db.Uuid
+  name             String
+  city             String
+  state            String
+  totalArea        Decimal   @map("total_area") @db.Decimal
+  agriculturalArea Decimal   @map("agricultural_area") @db.Decimal
+  vegetationArea   Decimal   @map("vegetation_area") @db.Decimal
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  producer         Producer  @relation(fields: [producerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  harvests         Harvest[]
+
+  @@index([producerId], map: "farms_producer_id_idx")
+  @@map("farms")
+}
+
+model Harvest {
+  id        String        @id @db.Uuid
+  farmId    String        @map("farm_id") @db.Uuid
+  label     String
+  labelKey  String        @map("label_key")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  farm      Farm          @relation(fields: [farmId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  crops     HarvestCrop[]
+
+  @@unique([farmId, labelKey], map: "harvests_farm_label_key_unique")
+  @@map("harvests")
+}
+
+model Crop {
+  id             String        @id @db.Uuid
+  name           String
+  normalizedName String        @unique(map: "crops_normalized_name_unique") @map("normalized_name")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  harvests       HarvestCrop[]
+
+  @@map("crops")
+}
+
+model HarvestCrop {
+  harvestId String   @map("harvest_id") @db.Uuid
+  cropId    String   @map("crop_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  harvest   Harvest  @relation(fields: [harvestId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  crop      Crop     @relation(fields: [cropId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([harvestId, cropId], map: "harvest_crops_pk")
+  @@index([cropId], map: "harvest_crops_crop_id_idx")
+  @@map("harvest_crops")
+}

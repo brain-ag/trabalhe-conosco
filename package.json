@@ -21,10 +21,14 @@
     "dev": "npm run dev --workspaces --if-present",
     "dev:api": "npm run dev --workspace @agro-brain/api",
     "dev:web": "npm run dev --workspace @agro-brain/web",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run prisma:generate && npm run build --workspaces --if-present",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:persistence": "npm run test:persistence --workspace @agro-brain/api",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:migrate:status": "prisma migrate status",
     "prisma:version": "prisma --version"
   },
   "devDependencies": {
@@ -32,6 +36,7 @@
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/node": "24.13.4",
+    "dotenv": "17.2.3",
     "eslint": "9.39.5",
     "globals": "16.5.0",
     "jest": "30.5.1",

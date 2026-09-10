@@ -1,0 +1,4 @@
+# Prisma migration lock file for PostgreSQL.
+# Do not edit manually.
+
+provider = "postgresql"

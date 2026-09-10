@@ -11,7 +11,10 @@ export default tseslint.config(
       'dist/**',
       '**/coverage/**',
       '**/dist/**',
-      'node_modules/**'
+      'node_modules/**',
+      'prisma.config.ts',
+      'apps/api/test/**',
+      'apps/api/prisma/**'
     ]
   },
   {
