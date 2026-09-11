@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../components/templates/AppLayout';
 import { DashboardPage } from '../pages/DashboardPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { ProducerDetailPage } from '../pages/ProducerDetailPage';
+import { ProducerFormPage } from '../pages/ProducerFormPage';
 import { ProducerListPage } from '../pages/ProducerListPage';
 
 export function AppRoutes() {
@@ -10,6 +12,9 @@ export function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="producers" element={<ProducerListPage />} />
+        <Route path="producers/new" element={<ProducerFormPage />} />
+        <Route path="producers/:producerId" element={<ProducerDetailPage />} />
+        <Route path="producers/:producerId/edit" element={<ProducerFormPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
