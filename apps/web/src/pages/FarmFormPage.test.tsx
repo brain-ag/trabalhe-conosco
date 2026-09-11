@@ -62,6 +62,10 @@ describe('FarmFormPage', () => {
         return jsonResponse(created, 201);
       }
 
+      if (method === 'GET' && url.includes(`/farms/${created.id}/harvests`)) {
+        return jsonResponse([]);
+      }
+
       if (method === 'GET' && url.includes(`/farms/${created.id}`)) {
         return jsonResponse(created);
       }
@@ -93,9 +97,11 @@ describe('FarmFormPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Fazenda criada com sucesso.')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Gestão de safras em breve' })
+      await screen.findByRole('heading', { name: 'Nenhuma safra cadastrada' })
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /adicionar safra/i })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar safra' })
+    ).toBeInTheDocument();
   });
 
   it('maps INVALID_FARM_AREAS allocation from API', async () => {
@@ -159,6 +165,10 @@ describe('FarmFormPage', () => {
       if (method === 'PATCH' && url.includes(`/farms/${existing.id}`)) {
         current = updated;
         return jsonResponse(updated);
+      }
+
+      if (method === 'GET' && url.includes(`/farms/${existing.id}/harvests`)) {
+        return jsonResponse([]);
       }
 
       if (method === 'GET' && url.includes(`/farms/${existing.id}`)) {

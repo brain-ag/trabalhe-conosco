@@ -168,4 +168,85 @@ export function isNotFoundQueryError(error: unknown): boolean {
   return candidate.status === 404;
 }
 
-export { DOCUMENT_ALREADY_EXISTS_MESSAGE, AREA_ALLOCATION_API_MESSAGE };
+const HARVEST_ALREADY_EXISTS_MESSAGE =
+  'Já existe uma safra com este rótulo nesta fazenda.';
+
+const HARVEST_CROP_ALREADY_EXISTS_MESSAGE =
+  'Esta cultura já está associada a esta safra.';
+
+const HARVEST_NOT_FOUND_MESSAGE =
+  'A safra solicitada não existe ou foi removida.';
+
+export function mapHarvestApiError(error: unknown): MappedApiError {
+  const body = extractApiErrorBody(error);
+
+  if (body === null) {
+    if (isNotFoundQueryError(error)) {
+      return {
+        code: 'RESOURCE_NOT_FOUND',
+        message: HARVEST_NOT_FOUND_MESSAGE,
+        fieldErrors: {}
+      };
+    }
+
+    return {
+      code: 'UNKNOWN_ERROR',
+      message: 'Não foi possível concluir a operação. Tente novamente.',
+      fieldErrors: {}
+    };
+  }
+
+  const fieldErrors: Partial<Record<string, string>> = {};
+
+  if (body.code === 'HARVEST_ALREADY_EXISTS') {
+    fieldErrors.label = HARVEST_ALREADY_EXISTS_MESSAGE;
+    return {
+      code: body.code,
+      message: HARVEST_ALREADY_EXISTS_MESSAGE,
+      fieldErrors,
+      requestId: body.requestId
+    };
+  }
+
+  if (body.code === 'HARVEST_CROP_ALREADY_EXISTS') {
+    fieldErrors.name = HARVEST_CROP_ALREADY_EXISTS_MESSAGE;
+    return {
+      code: body.code,
+      message: HARVEST_CROP_ALREADY_EXISTS_MESSAGE,
+      fieldErrors,
+      requestId: body.requestId
+    };
+  }
+
+  for (const detail of readFieldDetails(body.details)) {
+    if (detail.field === 'body') {
+      continue;
+    }
+
+    fieldErrors[detail.field] = detail.message;
+  }
+
+  if (body.code === 'RESOURCE_NOT_FOUND' || isNotFoundQueryError(error)) {
+    return {
+      code: body.code === 'RESOURCE_NOT_FOUND' ? body.code : 'RESOURCE_NOT_FOUND',
+      message: body.message.length > 0 ? body.message : HARVEST_NOT_FOUND_MESSAGE,
+      fieldErrors,
+      requestId: body.requestId
+    };
+  }
+
+  return {
+    code: body.code,
+    message: body.message,
+    fieldErrors,
+    requestId: body.requestId
+  };
+}
+
+export {
+  DOCUMENT_ALREADY_EXISTS_MESSAGE,
+  AREA_ALLOCATION_API_MESSAGE,
+  HARVEST_ALREADY_EXISTS_MESSAGE,
+  HARVEST_CROP_ALREADY_EXISTS_MESSAGE,
+  HARVEST_NOT_FOUND_MESSAGE
+};

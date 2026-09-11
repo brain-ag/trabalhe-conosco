@@ -2,7 +2,6 @@ import { css, useTheme } from '@emotion/react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
-import { EmptyState } from '../components/molecules/EmptyState';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
 import { LoadingState } from '../components/molecules/LoadingState';
 import { ConfirmDialog } from '../components/organisms/ConfirmDialog';
@@ -10,6 +9,7 @@ import {
   useDeleteFarmMutation,
   useGetFarmQuery
 } from '../features/farms/api';
+import { FarmHarvestsSection } from '../features/harvests/FarmHarvestsSection';
 import { useGetProducerQuery } from '../features/producers/api';
 import {
   SuccessFlash
@@ -258,30 +258,7 @@ export function FarmDetailPage() {
         </dl>
       </section>
 
-      <section
-        aria-labelledby="farm-harvests-title"
-        css={css({
-          display: 'flex',
-          flexDirection: 'column',
-          gap: theme.space[3]
-        })}
-      >
-        <h2
-          id="farm-harvests-title"
-          css={css({
-            margin: 0,
-            fontSize: theme.typography.h2.fontSize,
-            fontWeight: theme.typography.h2.fontWeight,
-            lineHeight: theme.typography.h2.lineHeight
-          })}
-        >
-          Safras
-        </h2>
-        <EmptyState
-          title="Gestão de safras em breve"
-          description="As safras desta fazenda serão gerenciadas a partir desta tela na próxima etapa. Nenhuma ação de safra está disponível ainda."
-        />
-      </section>
+      <FarmHarvestsSection farmId={farm.id} />
 
       <ConfirmDialog
         open={confirmOpen}

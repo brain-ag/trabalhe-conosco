@@ -1,8 +1,11 @@
 import {
   mapProducerApiError,
   mapFarmApiError,
+  mapHarvestApiError,
   DOCUMENT_ALREADY_EXISTS_MESSAGE,
-  AREA_ALLOCATION_API_MESSAGE
+  AREA_ALLOCATION_API_MESSAGE,
+  HARVEST_ALREADY_EXISTS_MESSAGE,
+  HARVEST_CROP_ALREADY_EXISTS_MESSAGE
 } from './error-mapper';
 
 describe('mapProducerApiError', () => {
@@ -91,5 +94,68 @@ describe('mapFarmApiError', () => {
 
     expect(mapped.fieldErrors.areas).toBe(AREA_ALLOCATION_API_MESSAGE);
     expect(mapped.message).toBe(AREA_ALLOCATION_API_MESSAGE);
+  });
+});
+
+describe('mapHarvestApiError', () => {
+  it('maps HARVEST_ALREADY_EXISTS to the label field', () => {
+    const mapped = mapHarvestApiError({
+      status: 409,
+      data: {
+        error: {
+          code: 'HARVEST_ALREADY_EXISTS',
+          message: 'Harvest already exists',
+          timestamp: '2026-09-10T12:00:00.000Z',
+          requestId: 'req-h-1'
+        }
+      }
+    });
+
+    expect(mapped.code).toBe('HARVEST_ALREADY_EXISTS');
+    expect(mapped.message).toBe(HARVEST_ALREADY_EXISTS_MESSAGE);
+    expect(mapped.fieldErrors.label).toBe(HARVEST_ALREADY_EXISTS_MESSAGE);
+  });
+
+  it('maps HARVEST_CROP_ALREADY_EXISTS to the name field', () => {
+    const mapped = mapHarvestApiError({
+      status: 409,
+      data: {
+        error: {
+          code: 'HARVEST_CROP_ALREADY_EXISTS',
+          message: 'Crop already associated',
+          timestamp: '2026-09-10T12:00:00.000Z',
+          requestId: 'req-h-2'
+        }
+      }
+    });
+
+    expect(mapped.code).toBe('HARVEST_CROP_ALREADY_EXISTS');
+    expect(mapped.message).toBe(HARVEST_CROP_ALREADY_EXISTS_MESSAGE);
+    expect(mapped.fieldErrors.name).toBe(HARVEST_CROP_ALREADY_EXISTS_MESSAGE);
+  });
+
+  it('maps VALIDATION_ERROR field details', () => {
+    const mapped = mapHarvestApiError({
+      status: 400,
+      data: {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'label must not be blank',
+          details: {
+            fields: [
+              {
+                field: 'label',
+                code: 'NOT_BLANK',
+                message: 'label must not be blank'
+              }
+            ]
+          },
+          timestamp: '2026-09-10T12:00:00.000Z',
+          requestId: 'req-h-3'
+        }
+      }
+    });
+
+    expect(mapped.fieldErrors.label).toBe('label must not be blank');
   });
 });

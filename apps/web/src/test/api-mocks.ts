@@ -1,4 +1,9 @@
-import type { FarmResponse, ProducerResponse } from '../services/types';
+import type {
+  CropResponse,
+  FarmResponse,
+  HarvestResponse,
+  ProducerResponse
+} from '../services/types';
 
 export function buildProducer(
   overrides: Partial<ProducerResponse> = {}
@@ -24,6 +29,30 @@ export function buildFarm(overrides: Partial<FarmResponse> = {}): FarmResponse {
     totalArea: '100.50',
     agriculturalArea: '60.25',
     vegetationArea: '40.25',
+    createdAt: '2026-09-10T12:00:00.000Z',
+    updatedAt: '2026-09-10T12:00:00.000Z',
+    ...overrides
+  };
+}
+
+export function buildCrop(overrides: Partial<CropResponse> = {}): CropResponse {
+  return {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Soja',
+    createdAt: '2026-09-10T12:00:00.000Z',
+    updatedAt: '2026-09-10T12:00:00.000Z',
+    ...overrides
+  };
+}
+
+export function buildHarvest(
+  overrides: Partial<HarvestResponse> = {}
+): HarvestResponse {
+  return {
+    id: '33333333-3333-4333-8333-333333333333',
+    farmId: '22222222-2222-4222-8222-222222222222',
+    label: 'Safra 2021',
+    crops: [],
     createdAt: '2026-09-10T12:00:00.000Z',
     updatedAt: '2026-09-10T12:00:00.000Z',
     ...overrides

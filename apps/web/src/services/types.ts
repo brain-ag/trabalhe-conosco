@@ -97,3 +97,31 @@ export interface FarmLocationState {
     message: string;
   };
 }
+
+export interface CropResponse {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HarvestResponse {
+  id: string;
+  farmId: string;
+  label: string;
+  crops: CropResponse[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateHarvestRequest {
+  label: string;
+}
+
+export interface UpdateHarvestRequest {
+  label: string;
+}
+
+export interface AssociateCropRequest {
+  name: string;
+}
