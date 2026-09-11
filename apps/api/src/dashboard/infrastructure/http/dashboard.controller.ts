@@ -1,5 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags
+} from '@nestjs/swagger';
+import { ApiErrorResponseDto } from '../../../platform/http/api-error.response.dto';
 import { DashboardService } from '../../application/dashboard.service';
 import { DashboardResponseDto } from './dto/dashboard.response.dto';
 
@@ -11,6 +17,7 @@ export class DashboardController {
   @Get()
   @ApiOperation({ operationId: 'getDashboard' })
   @ApiOkResponse({ type: DashboardResponseDto })
+  @ApiInternalServerErrorResponse({ type: ApiErrorResponseDto })
   getDashboard(): Promise<DashboardResponseDto> {
     return this.dashboard.getDashboard();
   }

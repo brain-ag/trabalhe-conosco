@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import { FastifyReply } from 'fastify';
+import {
+  resolveErrorCode,
+  resolveErrorHttpStatus
+} from '../errors/error-http-status';
 import { RequestWithId } from './request-context';
 import { redactSensitive } from './redact';
 
@@ -22,34 +26,47 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap({
         next: () => {
-          this.log(request, response.statusCode);
+          this.logCompleted(request, response.statusCode);
         },
-        error: () => {
-          this.log(request, response.statusCode || 500);
+        error: (exception: unknown) => {
+          // Derive the final HTTP status before the exception filter sends the body,
+          // so failed requests never emit a success/debug completion log.
+          const statusCode = resolveErrorHttpStatus(exception);
+          this.logCompleted(request, statusCode, resolveErrorCode(exception));
         }
       })
     );
   }
 
-  private log(request: RequestWithId, statusCode: number): void {
+  private logCompleted(
+    request: RequestWithId,
+    statusCode: number,
+    errorCode?: string
+  ): void {
     const durationMs = Date.now() - request.startTimeMs;
     const route = request.routeOptions.url ?? request.url.split('?')[0] ?? 'unknown';
+    const isSuccessfulHealth = route.includes('/health') && statusCode < 400;
+    const payload = redactSensitive({
+      timestamp: new Date().toISOString(),
+      level: isSuccessfulHealth ? 'debug' : 'log',
+      message: 'request.completed',
+      service: 'agro-brain-api',
+      environment: process.env.NODE_ENV ?? 'development',
+      requestId: request.requestId,
+      method: request.method,
+      route,
+      statusCode,
+      durationMs,
+      ...(errorCode ? { errorCode } : {})
+    });
 
-    this.logger.log(
-      JSON.stringify(
-        redactSensitive({
-          timestamp: new Date().toISOString(),
-          level: 'log',
-          message: 'request.completed',
-          service: 'agro-brain-api',
-          environment: process.env.NODE_ENV ?? 'development',
-          requestId: request.requestId,
-          method: request.method,
-          route,
-          statusCode,
-          durationMs
-        })
-      )
-    );
+    const serialized = JSON.stringify(payload);
+
+    if (isSuccessfulHealth) {
+      this.logger.debug(serialized);
+      return;
+    }
+
+    this.logger.log(serialized);
   }
 }

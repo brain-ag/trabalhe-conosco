@@ -18,7 +18,7 @@ import {
   ApiTags
 } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
-import { ApiErrorResponseDto } from '../../../producers/infrastructure/http/dto/producer.response.dto';
+import { ApiErrorResponseDto } from '../../../platform/http/api-error.response.dto';
 import { HarvestService } from '../../application/harvest.service';
 import { CreateHarvestRequestDto } from './dto/create-harvest.request.dto';
 import { HarvestResponseDto } from './dto/harvest.response.dto';

@@ -6,7 +6,7 @@ import {
   FastifyAdapter,
   NestFastifyApplication
 } from '@nestjs/platform-fastify';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { AppModule } from './app.module';
 import { ApplicationError } from './platform/errors/application.error';
@@ -17,6 +17,18 @@ const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 
 export interface CreateAppOptions {
   enableSwaggerUi?: boolean;
+}
+
+export function buildOpenApiDocument(app: NestFastifyApplication): OpenAPIObject {
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Brain Agriculture API')
+    .setDescription(
+      'Producer, Farm, Harvest/Crop association, Dashboard, and Health API for Brain Agriculture v2'
+    )
+    .setVersion('0.1.0')
+    .build();
+
+  return SwaggerModule.createDocument(app, swaggerConfig);
 }
 
 export async function createApp(
@@ -87,14 +99,7 @@ export async function createApp(
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalInterceptors(new RequestLoggingInterceptor());
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Brain Agriculture API')
-    .setDescription(
-      'Producer, Farm, Harvest/Crop association, and Dashboard API for Brain Agriculture v2'
-    )
-    .setVersion('0.1.0')
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const document = buildOpenApiDocument(app);
 
   if (enableSwaggerUi) {
     SwaggerModule.setup('docs', app, document, {

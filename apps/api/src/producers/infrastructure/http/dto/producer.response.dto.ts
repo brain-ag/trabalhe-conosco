@@ -61,20 +61,4 @@ export class PaginatedProducerResponseDto {
   meta!: PaginationMetaDto;
 }
 
-export class ApiErrorResponseDto {
-  @ApiProperty({
-    example: {
-      code: 'INVALID_DOCUMENT',
-      message: 'Invalid CPF document',
-      timestamp: '2026-09-10T12:00:00.000Z',
-      requestId: 'req-123'
-    }
-  })
-  error!: {
-    code: string;
-    message: string;
-    details?: Record<string, unknown>;
-    timestamp: string;
-    requestId: string;
-  };
-}
+export { ApiErrorResponseDto } from '../../../../platform/http/api-error.response.dto';

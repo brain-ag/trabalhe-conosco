@@ -22,7 +22,7 @@ import {
   ApiTags
 } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
-import { ApiErrorResponseDto } from '../../../producers/infrastructure/http/dto/producer.response.dto';
+import { ApiErrorResponseDto } from '../../../platform/http/api-error.response.dto';
 import { HarvestService } from '../../application/harvest.service';
 import { AssociateCropRequestDto } from './dto/associate-crop.request.dto';
 import {

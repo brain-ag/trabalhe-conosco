@@ -10,7 +10,8 @@
     "test": "jest --config jest.config.cjs && jest --config jest.persistence.config.cjs && jest --config jest.api.config.cjs",
     "test:unit": "jest --config jest.config.cjs",
     "test:persistence": "jest --config jest.persistence.config.cjs",
-    "test:api": "jest --config jest.api.config.cjs"
+    "test:api": "jest --config jest.api.config.cjs",
+    "openapi:export": "npm run build && node dist/platform/openapi/export-openapi.cli.js"
   },
   "dependencies": {
     "@fastify/static": "10.1.3",

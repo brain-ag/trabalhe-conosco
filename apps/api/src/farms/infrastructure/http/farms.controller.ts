@@ -11,13 +11,14 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags
 } from '@nestjs/swagger';
-import { ApiErrorResponseDto } from '../../../producers/infrastructure/http/dto/producer.response.dto';
+import { ApiErrorResponseDto } from '../../../platform/http/api-error.response.dto';
 import { FarmService } from '../../application/farm.service';
 import { FarmResponseDto } from './dto/farm.response.dto';
 import { UpdateFarmRequestDto } from './dto/update-farm.request.dto';
@@ -54,6 +55,7 @@ export class FarmsController {
   @ApiOperation({ operationId: 'deleteFarm' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ type: ApiErrorResponseDto })
+  @ApiConflictResponse({ type: ApiErrorResponseDto })
   async delete(
     @Param('farmId', new ParseUUIDPipe({ version: '4' })) farmId: string
   ): Promise<void> {

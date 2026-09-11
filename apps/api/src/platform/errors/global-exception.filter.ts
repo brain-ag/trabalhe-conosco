@@ -7,7 +7,12 @@ import {
   Logger
 } from '@nestjs/common';
 import { FastifyReply, FastifyRequest } from 'fastify';
-import { ApplicationError, ErrorCode } from './application.error';
+import { ApplicationError } from './application.error';
+import {
+  STATUS_BY_CODE,
+  codeFromHttpStatus
+} from './error-http-status';
+import { redactSensitive } from '../logging/redact';
 
 interface ApiErrorBody {
   error: {
@@ -18,19 +23,6 @@ interface ApiErrorBody {
     requestId: string;
   };
 }
-
-const STATUS_BY_CODE: Record<ErrorCode, HttpStatus> = {
-  VALIDATION_ERROR: HttpStatus.BAD_REQUEST,
-  INVALID_DOCUMENT: HttpStatus.BAD_REQUEST,
-  INVALID_FARM_AREAS: HttpStatus.BAD_REQUEST,
-  DOCUMENT_ALREADY_EXISTS: HttpStatus.CONFLICT,
-  HARVEST_ALREADY_EXISTS: HttpStatus.CONFLICT,
-  HARVEST_CROP_ALREADY_EXISTS: HttpStatus.CONFLICT,
-  RESOURCE_NOT_FOUND: HttpStatus.NOT_FOUND,
-  RESOURCE_CONFLICT: HttpStatus.CONFLICT,
-  INTERNAL_ERROR: HttpStatus.INTERNAL_SERVER_ERROR,
-  SERVICE_NOT_READY: HttpStatus.SERVICE_UNAVAILABLE
-};
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -49,11 +41,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         error: {
           code: exception.code,
           message: exception.message,
-          ...(exception.details ? { details: exception.details } : {}),
+          ...(exception.details
+            ? { details: redactSensitive(exception.details) as Record<string, unknown> }
+            : {}),
           timestamp,
           requestId
         }
       };
+
+      // Known errors are recorded once via request.completed in the interceptor.
       void response.status(status).send(body);
       return;
     }
@@ -76,13 +72,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           : rawMessage;
       }
 
-      const code =
-        status === 400
-          ? 'VALIDATION_ERROR'
-          : status === 404
-            ? 'RESOURCE_NOT_FOUND'
-            : 'INTERNAL_ERROR';
-
+      const code = codeFromHttpStatus(status);
       const body: ApiErrorBody = {
         error: {
           code,
@@ -91,16 +81,21 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           requestId
         }
       };
+
       void response.status(status).send(body);
       return;
     }
 
+    // Unexpected errors keep stack only in this filter log (not in the HTTP body).
     this.logger.error(
-      {
-        requestId,
-        message: 'Unhandled exception',
-        errorCode: 'INTERNAL_ERROR'
-      },
+      JSON.stringify(
+        redactSensitive({
+          requestId,
+          message: 'Unhandled exception',
+          errorCode: 'INTERNAL_ERROR',
+          statusCode: HttpStatus.INTERNAL_SERVER_ERROR
+        })
+      ),
       exception instanceof Error ? exception.stack : undefined
     );
 
