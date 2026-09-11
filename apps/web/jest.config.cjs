@@ -7,5 +7,8 @@ module.exports = {
   testRegex: '.*\\.(test|spec)\\.tsx?$',
   transform: {
     '^.+\\.(t|j)sx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }]
+  },
+  moduleNameMapper: {
+    '^recharts$': '<rootDir>/src/test/recharts-mock.tsx'
   }
 };

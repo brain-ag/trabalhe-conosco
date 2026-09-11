@@ -125,3 +125,30 @@ export interface UpdateHarvestRequest {
 export interface AssociateCropRequest {
   name: string;
 }
+
+export interface DashboardTotals {
+  farms: number;
+  hectares: string;
+}
+
+export interface FarmsByStateItem {
+  state: string;
+  farms: number;
+}
+
+export interface CropOccurrenceItem {
+  crop: string;
+  occurrences: number;
+}
+
+export interface LandUseTotals {
+  agriculturalArea: string;
+  vegetationArea: string;
+}
+
+export interface DashboardResponse {
+  totals: DashboardTotals;
+  farmsByState: FarmsByStateItem[];
+  crops: CropOccurrenceItem[];
+  landUse: LandUseTotals;
+}
