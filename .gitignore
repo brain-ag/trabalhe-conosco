@@ -6,6 +6,9 @@
 .aios-core/
 .antigravity/
 .claude/
+.codex/
+.cursor/
+.agents/
 .gemini/
 
 # ============================================================

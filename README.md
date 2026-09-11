@@ -1,103 +1,116 @@
-# **Brain Agriculture - Teste Técnico v2**
+# Brain Agriculture v2
 
-Olá! Bem-vindo(a) ao nosso teste técnico. Estamos muito animados para conhecer mais sobre você, suas habilidades técnicas e sua forma de resolver problemas. Este teste foi pensado para ser um reflexo do que valorizamos em nosso time, e esperamos que você se sinta confortável e confiante durante o processo.
+Solução fullstack para cadastro de produtores rurais, fazendas, safras/culturas e dashboard consolidado — entrega do teste técnico.
 
-## **O que queremos avaliar?**
+**Stack:** Node.js 24 · NestJS (API) · React + Vite (web) · PostgreSQL · Prisma · npm workspaces
 
-Nosso objetivo com este teste é entender melhor como você:
+## Pré-requisitos
 
-- Resolve problemas relacionados à lógica de programação e orientação a objetos.
-- Interpreta requisitos de negócio e os transforma em soluções técnicas.
-- Aplica boas práticas de desenvolvimento, com foco em código limpo, testável, de fácil manutenção e observável.
-- Garante que o sistema seja escalável e confiável, principalmente ao lidar com grande volume de dados.
-- Escreve documentações claras para facilitar a integração e manutenção por outros desenvolvedores ou clientes.
+- Node.js **24.x** (`engines`: `>=24 <25`)
+- npm **10+** (incluído no Node 24)
+- Docker + Docker Compose v2 (apenas para o PostgreSQL local)
 
-**Dica:** Imagine que você está criando uma aplicação que será utilizada por clientes, parceiros ou até mesmo por outros desenvolvedores. Queremos ver sua atenção aos detalhes!
+## Setup rápido
 
-## **O que você precisa desenvolver?**
+```bash
+npm ci
+cp .env.example .env
+docker compose up -d postgres
+npm run prisma:generate
+npm run prisma:migrate:deploy
+```
 
-A proposta é criar uma aplicação para gerenciar o cadastro de produtores rurais, com os seguintes dados:
+Variáveis locais estão documentadas em [`.env.example`](.env.example). Detalhes de schema/migrations: [`apps/api/prisma/README.md`](apps/api/prisma/README.md).
 
-- CPF ou CNPJ
-- Nome do produtor
-- Nome da fazenda (propriedade)
-- Cidade
-- Estado
-- Área total da fazenda (em hectares)
-- Área agricultável (em hectares)
-- Área de vegetação (em hectares)
-- Safras (ex: Safra 2021, Safra 2022)
-- Culturas plantadas (ex.: Soja na Safra 2021, Milho na Safra 2021, Café na Safra 2022)
+## Executar a aplicação
 
-### **Requisitos de negócio**
+Em dois terminais (ou use `npm run dev` para ambos os workspaces):
 
-1. Permitir o cadastro, edição e exclusão de produtores rurais.
-2. Validar o CPF ou CNPJ fornecido pelo usuário.
-3. Garantir que a soma das áreas agricultável e de vegetação não ultrapasse a área total da fazenda.
-4. Permitir o registro de várias culturas plantadas por fazenda do produtor.
-5. Um produtor pode estar associado a 0, 1 ou mais propriedades rurais.
-6. Uma propriedade rural pode ter 0, 1 ou mais culturas plantadas por safra.
-7. Exibir um dashboard com:
-   - Total de fazendas cadastradas (quantidade).
-   - Total de hectares registrados (área total).
-   - Gráficos de pizza:
-     - Por estado.
-     - Por cultura plantada.
-     - Por uso do solo (área agricultável e vegetação).
+```bash
+npm run dev:api   # API em http://localhost:3000
+npm run dev:web   # Web em http://localhost:5173
+```
 
----
+### URLs locais
 
-## **Tecnologias sugeridas**
+| Recurso | URL |
+| --- | --- |
+| Web (SPA) | http://localhost:5173 |
+| API (prefixo) | http://localhost:3000/api/v1 |
+| Health | http://localhost:3000/api/v1/health |
+| Swagger UI | http://localhost:3000/docs |
+| OpenAPI (runtime) | http://localhost:3000/openapi.json |
+| OpenAPI (versionado) | [`docs/openapi.json`](docs/openapi.json) |
 
-Sabemos que você pode ter seu próprio estilo, mas aqui estão algumas tecnologias e boas práticas que valorizamos:
+Exportar/atualizar o artefato versionado:
 
-- **Conceitos**: SOLID, KISS, Clean Code, API Contracts, Testes, Arquitetura em camadas.
-- **Documentações**: Para facilitar o entendimento do funcionamento do sistema, é importante incluir um README claro, uma especificação OpenAPI e, caso necessário, diagramas que ajudem a visualizar a arquitetura ou os processos.
-- **Bônus**: Se conseguir disponibilizar a aplicação na nuvem e acessível via internet, será um diferencial!
+```bash
+npm run openapi:export
+```
 
-### **Se você for desenvolvedor FRONTEND:**
+## Qualidade e testes
 
-- Utilize **TypeScript**.
-- Utilize **ReactJS**.
-- Use **Redux** para gerenciar o estado da aplicação.
-  - Se preferir, você pode usar **Context API** como alternativa ou complemento ao Redux (opcional).
-- Estruture dados "mockados" para simular cenários.
-- Desenvolva testes unitários com **Jest** e **React Testing Library**.
-- Estruture os componentes utilizando atomic design patterns.
-- Utilize css in js com bibliotecas como **Styled Components** ou **Emotion**.
-- Estruture o projeto como um microfrontend (opcional);
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
 
-### **Se você for desenvolvedor BACKEND:**
+Com a API já no ar (após migrate), smoke opcional do fluxo Producer → Farm → Harvest → Crop → Dashboard (inclui 409 e cleanup):
 
-- Desenvolva uma **API REST**.
-- Utilize **Docker** para distribuir a aplicação.
-- Utilize **Postgres** como banco de dados.
-- Crie os endpoints necessários para atender os requisitos de negócio.
-- Desenvolva testes unitários e integrados.
-- Estruture dados "mockados" para testes.
-- Inclua logs para garantir a observabilidade do sistema, facilitando o monitoramento e a identificação de possíveis problemas.
-- Utilize um framework de ORM.
+```bash
+node tests/smoke/fullstack-smoke.mjs
+```
 
-#### **Se você for desenvolvedor BACKEND Node:**
+Suítes adicionais, se necessário: `npm run test:api`, `npm run test:persistence`.
 
-- Utilize **TypeScript**.
-- Utilize **NestJS** ou **AdonisJS**
+## O que a solução cobre
 
-#### **Se você for desenvolvedor BACKEND Python:**
+- CRUD de produtores com validação de CPF/CNPJ
+- Fazendas por produtor, com regra de áreas (agricultável + vegetação ≤ total)
+- Safras e culturas por fazenda
+- Dashboard: totais de fazendas/hectares e pizzas por estado, cultura e uso do solo
+- Frontend React integrado à API REST
 
-- Utilize **Python 3**.
-- Utilize **Django**, **Flask** ou **FastAPI**.
+Popule dados pela UI ou pela API; não há seed demonstrativo.
 
-### **Se você for desenvolvedor FULLSTACK:**
+Enunciado original do desafio: [`docs/requirements/challenge-readme.md`](docs/requirements/challenge-readme.md).
 
-- Conclua tanto o FRONTEND quanto o BACKEND, garantindo a integração entre eles.
+## Arquitetura (resumo)
 
----
+Monorepo npm workspaces:
 
-## **Como enviar seu projeto?**
+```text
+apps/api              NestJS modular monolith + Prisma
+apps/api/prisma       schema e migrations
+apps/web              React SPA (Redux Toolkit, Emotion, Recharts)
+docs/                 PRD, arquitetura, OpenAPI, specs
+tests/smoke/          smoke fullstack opcional
+```
 
-Ao concluir o desenvolvimento, suba o código-fonte para um repositório no **GitHub** (ou outro provedor de sua escolha). Certifique-se de que o repositório seja público ou que possamos acessá-lo, e nos envie o link.
+Fluxo: **Web → API REST (`/api/v1`) → PostgreSQL**. Logs estruturados em stdout com `requestId` (`x-request-id`); erros HTTP usam envelope uniforme com `code`, `message`, `details` e `requestId`.
 
----
+### Decisões relevantes
 
-**Nota final:** Queremos que você aproveite esse desafio para mostrar suas habilidades, mas também para aprender e se divertir. Se tiver dúvidas ou precisar de alguma orientação durante o processo, estamos aqui para ajudar! Boa sorte! 🌟
+- **Modular monolith** intencional: um processo API, módulos por domínio — simplicidade operacional adequada ao escopo do teste.
+- **Sem autenticação**: fora dos requisitos do desafio; adequado apenas para avaliação local.
+- **Cloud/deploy**: bônus do enunciado, não implementado.
+- **Docker Compose**: sobe apenas o PostgreSQL; API e web rodam via npm no host (caminho validado na entrega).
+
+## Documentação adicional
+
+| Documento | Conteúdo |
+| --- | --- |
+| [`docs/prd.md`](docs/prd.md) | Requisitos e escopo de produto |
+| [`docs/architecture.md`](docs/architecture.md) | Arquitetura, diagramas e decisões |
+| [`docs/front-end-spec.md`](docs/front-end-spec.md) | Spec de UX / frontend |
+| [`docs/openapi.json`](docs/openapi.json) | Contrato OpenAPI exportado |
+| [`apps/api/prisma/README.md`](apps/api/prisma/README.md) | Persistência e migrations |
+| [`docs/requirements/challenge-readme.md`](docs/requirements/challenge-readme.md) | Enunciado original do teste |
+
+## Troubleshooting rápido
+
+- **Node errado:** use Node 24 (`node -v`). Versões anteriores a 24 falham nos `engines` / toolchain.
+- **Postgres:** `docker compose ps` deve mostrar `agro-brain-postgres` healthy antes das migrations.
+- **Portas:** API `3000`, web `5173`, Postgres `5432` (ver `.env`).
+- **API sem `DATABASE_URL`:** confirme que `.env` está na raiz do repositório (a API carrega esse arquivo no boot).
