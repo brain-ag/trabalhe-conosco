@@ -42,6 +42,12 @@ export async function createApp(
     { bufferLogs: true }
   );
 
+  // Local FE (Vite :5173) requires an explicit origin; wildcard is not the project default.
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+    exposedHeaders: ['x-request-id', 'Location']
+  });
+
   const fastify = app.getHttpAdapter().getInstance() as {
     addHook: (
       name: 'onRequest',
