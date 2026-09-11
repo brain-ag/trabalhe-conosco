@@ -2,10 +2,10 @@ import { css, useTheme } from '@emotion/react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
-import { EmptyState } from '../components/molecules/EmptyState';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
 import { LoadingState } from '../components/molecules/LoadingState';
 import { ConfirmDialog } from '../components/organisms/ConfirmDialog';
+import { ProducerFarmsSection } from '../features/farms/ProducerFarmsSection';
 import {
   useDeleteProducerMutation,
   useGetProducerQuery
@@ -156,30 +156,7 @@ export function ProducerDetailPage() {
         </div>
       </div>
 
-      <section
-        aria-labelledby="producer-farms-title"
-        css={css({
-          display: 'flex',
-          flexDirection: 'column',
-          gap: theme.space[3]
-        })}
-      >
-        <h2
-          id="producer-farms-title"
-          css={css({
-            margin: 0,
-            fontSize: theme.typography.h2.fontSize,
-            fontWeight: theme.typography.h2.fontWeight,
-            lineHeight: theme.typography.h2.lineHeight
-          })}
-        >
-          Fazendas
-        </h2>
-        <EmptyState
-          title="Gestão de fazendas em breve"
-          description="As fazendas deste produtor serão gerenciadas a partir desta tela na próxima etapa. Nenhuma ação de fazenda está disponível ainda."
-        />
-      </section>
+      <ProducerFarmsSection producerId={data.id} />
 
       <ConfirmDialog
         open={confirmOpen}

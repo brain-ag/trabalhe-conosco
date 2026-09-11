@@ -56,6 +56,10 @@ describe('ProducerFormPage', () => {
         return jsonResponse(created, 201);
       }
 
+      if (url.includes(`/producers/${created.id}/farms`)) {
+        return jsonResponse([]);
+      }
+
       if (method === 'GET' && url.endsWith(`/producers/${created.id}`)) {
         return jsonResponse(created);
       }
@@ -130,6 +134,10 @@ describe('ProducerFormPage', () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
       const method = requestMethod(input, init);
+
+      if (url.includes(`/producers/${existing.id}/farms`)) {
+        return jsonResponse([]);
+      }
 
       if (method === 'GET' && url.includes(`/producers/${existing.id}`)) {
         return jsonResponse(current);

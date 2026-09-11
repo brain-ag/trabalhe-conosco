@@ -57,3 +57,43 @@ export interface ProducerLocationState {
     message: string;
   };
 }
+
+export interface FarmResponse {
+  id: string;
+  producerId: string;
+  name: string;
+  city: string;
+  state: string;
+  totalArea: string;
+  agriculturalArea: string;
+  vegetationArea: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateFarmRequest {
+  name: string;
+  city: string;
+  state: string;
+  totalArea: string;
+  agriculturalArea: string;
+  vegetationArea: string;
+}
+
+export interface UpdateFarmRequest {
+  name?: string;
+  city?: string;
+  state?: string;
+  totalArea?: string;
+  agriculturalArea?: string;
+  vegetationArea?: string;
+}
+
+export type FarmFlashKind = 'created' | 'updated' | 'deleted';
+
+export interface FarmLocationState {
+  flash?: {
+    kind: FarmFlashKind;
+    message: string;
+  };
+}

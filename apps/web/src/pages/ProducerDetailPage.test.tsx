@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { AppRoutes } from '../app/router';
 import {
   apiErrorResponse,
+  buildFarm,
   buildProducer,
   emptyResponse,
   jsonResponse
@@ -15,9 +16,18 @@ describe('ProducerDetailPage', () => {
     jest.restoreAllMocks();
   });
 
-  it('shows producer details and farms placeholder without farm CTAs', async () => {
+  it('shows producer details and empty farms state with add CTA', async () => {
     const producer = buildProducer();
-    jest.spyOn(globalThis, 'fetch').mockImplementation(() => jsonResponse(producer));
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (url.includes(`/producers/${producer.id}/farms`)) {
+        return jsonResponse([]);
+      }
+      if (url.includes(`/producers/${producer.id}`)) {
+        return jsonResponse(producer);
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
 
     renderWithProviders(<AppRoutes />, {
       route: `/producers/${producer.id}`
@@ -31,18 +41,86 @@ describe('ProducerDetailPage', () => {
       screen.getByRole('heading', { level: 2, name: 'Fazendas' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Gestão de fazendas em breve' })
+      await screen.findByRole('heading', { name: 'Nenhuma fazenda cadastrada' })
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /adicionar fazenda/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /adicionar fazenda/i })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /adicionar fazenda/i })
+    ).toHaveAttribute('href', `/producers/${producer.id}/farms/new`);
+  });
+
+  it('shows populated farms cards', async () => {
+    const producer = buildProducer();
+    const farm = buildFarm();
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (url.includes(`/producers/${producer.id}/farms`)) {
+        return jsonResponse([farm]);
+      }
+      if (url.includes(`/producers/${producer.id}`)) {
+        return jsonResponse(producer);
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
+
+    renderWithProviders(<AppRoutes />, {
+      route: `/producers/${producer.id}`
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Ribeirão Preto / SP')).toBeInTheDocument();
+    expect(screen.getByText('Área total: 100.50 ha')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute(
+      'href',
+      `/farms/${farm.id}`
+    );
+  });
+
+  it('shows farms loading then error with retry', async () => {
+    const producer = buildProducer();
+    let farmsFailed = true;
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (url.includes(`/producers/${producer.id}/farms`)) {
+        if (farmsFailed) {
+          return apiErrorResponse(500, 'INTERNAL_ERROR', 'boom');
+        }
+        return jsonResponse([]);
+      }
+      if (url.includes(`/producers/${producer.id}`)) {
+        return jsonResponse(producer);
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, {
+      route: `/producers/${producer.id}`
+    });
+
+    expect(
+      await screen.findByText('Não foi possível carregar as fazendas deste produtor.')
+    ).toBeInTheDocument();
+
+    farmsFailed = false;
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Nenhuma fazenda cadastrada' })
+    ).toBeInTheDocument();
   });
 
   it('cancels delete without calling mutation', async () => {
     const producer = buildProducer();
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = requestUrl(input);
       const method = requestMethod(input, init);
       if (method === 'DELETE') {
         return Promise.reject(new Error('delete should not be called'));
+      }
+      if (url.includes('/farms')) {
+        return jsonResponse([]);
       }
       return jsonResponse(producer);
     });
@@ -88,6 +166,10 @@ describe('ProducerDetailPage', () => {
         });
       }
 
+      if (url.includes(`/producers/${producer.id}/farms`)) {
+        return jsonResponse([]);
+      }
+
       if (method === 'GET' && url.includes(`/producers/${producer.id}`)) {
         return jsonResponse(producer);
       }
@@ -121,8 +203,12 @@ describe('ProducerDetailPage', () => {
     const producer = buildProducer();
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const method = requestMethod(input, init);
+      const url = requestUrl(input);
       if (method === 'DELETE') {
         return apiErrorResponse(409, 'PRODUCER_HAS_DEPENDENCIES', 'Cannot delete');
+      }
+      if (url.includes('/farms')) {
+        return jsonResponse([]);
       }
       return jsonResponse(producer);
     });

@@ -1,4 +1,4 @@
-import type { ProducerResponse } from '../services/types';
+import type { FarmResponse, ProducerResponse } from '../services/types';
 
 export function buildProducer(
   overrides: Partial<ProducerResponse> = {}
@@ -8,6 +8,22 @@ export function buildProducer(
     documentType: 'CPF',
     document: '39053344705',
     name: 'Maria Souza',
+    createdAt: '2026-09-10T12:00:00.000Z',
+    updatedAt: '2026-09-10T12:00:00.000Z',
+    ...overrides
+  };
+}
+
+export function buildFarm(overrides: Partial<FarmResponse> = {}): FarmResponse {
+  return {
+    id: '22222222-2222-4222-8222-222222222222',
+    producerId: '11111111-1111-4111-8111-111111111111',
+    name: 'Fazenda Boa Vista',
+    city: 'Ribeirão Preto',
+    state: 'SP',
+    totalArea: '100.50',
+    agriculturalArea: '60.25',
+    vegetationArea: '40.25',
     createdAt: '2026-09-10T12:00:00.000Z',
     updatedAt: '2026-09-10T12:00:00.000Z',
     ...overrides

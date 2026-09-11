@@ -11,6 +11,9 @@ export interface MappedApiError {
 const DOCUMENT_ALREADY_EXISTS_MESSAGE =
   'Este documento já está cadastrado.';
 
+const AREA_ALLOCATION_API_MESSAGE =
+  'A soma de área agricultável e vegetação não pode ultrapassar a área total.';
+
 export function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
   if (value === null || typeof value !== 'object') {
     return false;
@@ -114,6 +117,48 @@ export function mapProducerApiError(error: unknown): MappedApiError {
   };
 }
 
+export function mapFarmApiError(error: unknown): MappedApiError {
+  const body = extractApiErrorBody(error);
+
+  if (body === null) {
+    return {
+      code: 'UNKNOWN_ERROR',
+      message: 'Não foi possível concluir a operação. Tente novamente.',
+      fieldErrors: {}
+    };
+  }
+
+  const fieldErrors: Partial<Record<string, string>> = {};
+
+  for (const detail of readFieldDetails(body.details)) {
+    if (detail.field === 'body') {
+      continue;
+    }
+
+    if (detail.field === 'areas' || detail.code === 'AREA_ALLOCATION') {
+      fieldErrors.areas = AREA_ALLOCATION_API_MESSAGE;
+      continue;
+    }
+
+    fieldErrors[detail.field] = detail.message;
+  }
+
+  if (
+    body.code === 'INVALID_FARM_AREAS' &&
+    fieldErrors.areas === undefined &&
+    Object.keys(fieldErrors).length === 0
+  ) {
+    fieldErrors.areas = body.message;
+  }
+
+  return {
+    code: body.code,
+    message: fieldErrors.areas ?? body.message,
+    fieldErrors,
+    requestId: body.requestId
+  };
+}
+
 export function isNotFoundQueryError(error: unknown): boolean {
   if (error === null || typeof error !== 'object') {
     return false;
@@ -123,4 +168,4 @@ export function isNotFoundQueryError(error: unknown): boolean {
   return candidate.status === 404;
 }
 
-export { DOCUMENT_ALREADY_EXISTS_MESSAGE };
+export { DOCUMENT_ALREADY_EXISTS_MESSAGE, AREA_ALLOCATION_API_MESSAGE };

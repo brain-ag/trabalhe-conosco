@@ -1,4 +1,9 @@
-import { mapProducerApiError, DOCUMENT_ALREADY_EXISTS_MESSAGE } from './error-mapper';
+import {
+  mapProducerApiError,
+  mapFarmApiError,
+  DOCUMENT_ALREADY_EXISTS_MESSAGE,
+  AREA_ALLOCATION_API_MESSAGE
+} from './error-mapper';
 
 describe('mapProducerApiError', () => {
   it('maps DOCUMENT_ALREADY_EXISTS to a specific document conflict message', () => {
@@ -58,5 +63,33 @@ describe('mapProducerApiError', () => {
     });
 
     expect(mapped.fieldErrors.name).toBe('Name must not be blank');
+  });
+});
+
+describe('mapFarmApiError', () => {
+  it('maps AREA_ALLOCATION details onto areas', () => {
+    const mapped = mapFarmApiError({
+      status: 400,
+      data: {
+        error: {
+          code: 'INVALID_FARM_AREAS',
+          message: 'Agricultural area plus vegetation area must not exceed total area',
+          details: {
+            fields: [
+              {
+                field: 'areas',
+                code: 'AREA_ALLOCATION',
+                message: 'agriculturalArea + vegetationArea must be less than or equal to totalArea'
+              }
+            ]
+          },
+          timestamp: '2026-09-10T12:00:00.000Z',
+          requestId: 'req-farm-1'
+        }
+      }
+    });
+
+    expect(mapped.fieldErrors.areas).toBe(AREA_ALLOCATION_API_MESSAGE);
+    expect(mapped.message).toBe(AREA_ALLOCATION_API_MESSAGE);
   });
 });
