@@ -19,8 +19,13 @@ export interface ProducerView {
   updatedAt: string;
 }
 
+export interface ProducerListItemView extends ProducerView {
+  farms: string[];
+  crops: string[];
+}
+
 export interface PaginatedProducerView {
-  items: ProducerView[];
+  items: ProducerListItemView[];
   meta: {
     page: number;
     pageSize: number;
@@ -50,12 +55,23 @@ export class ProducerService {
   async list(query: ProducerListQuery): Promise<PaginatedProducerView> {
     const page = query.page;
     const pageSize = query.pageSize;
-    const result: ProducerListResult = await this.producers.list({ page, pageSize });
+    const result: ProducerListResult = await this.producers.list({
+      page,
+      pageSize,
+      name: query.name,
+      document: query.document,
+      farm: query.farm,
+      crop: query.crop
+    });
     const totalPages =
       result.totalItems === 0 ? 0 : Math.ceil(result.totalItems / pageSize);
 
     return {
-      items: result.items.map((item) => this.toView(item)),
+      items: result.items.map((item) => ({
+        ...this.toView(item),
+        farms: item.farms,
+        crops: item.crops
+      })),
       meta: {
         page,
         pageSize,

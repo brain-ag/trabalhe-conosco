@@ -6,8 +6,12 @@ import type {
 } from '../services/types';
 
 export function buildProducer(
-  overrides: Partial<ProducerResponse> = {}
-): ProducerResponse {
+  overrides: Partial<ProducerResponse> & {
+    farms?: string[];
+    crops?: string[];
+  } = {}
+): ProducerResponse & { farms: string[]; crops: string[] } {
+  const { farms, crops, ...producerOverrides } = overrides;
   return {
     id: '11111111-1111-4111-8111-111111111111',
     documentType: 'CPF',
@@ -15,7 +19,9 @@ export function buildProducer(
     name: 'Maria Souza',
     createdAt: '2026-09-10T12:00:00.000Z',
     updatedAt: '2026-09-10T12:00:00.000Z',
-    ...overrides
+    ...producerOverrides,
+    farms: farms ?? [],
+    crops: crops ?? []
   };
 }
 
@@ -29,6 +35,7 @@ export function buildFarm(overrides: Partial<FarmResponse> = {}): FarmResponse {
     totalArea: '100.50',
     agriculturalArea: '60.25',
     vegetationArea: '40.25',
+    crops: [],
     createdAt: '2026-09-10T12:00:00.000Z',
     updatedAt: '2026-09-10T12:00:00.000Z',
     ...overrides

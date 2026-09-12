@@ -14,6 +14,7 @@ export interface FarmView {
   totalArea: string;
   agriculturalArea: string;
   vegetationArea: string;
+  crops: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -195,6 +196,7 @@ export class FarmService {
       totalArea: farm.totalArea,
       agriculturalArea: farm.agriculturalArea,
       vegetationArea: farm.vegetationArea,
+      crops: farm.crops,
       createdAt: farm.createdAt.toISOString(),
       updatedAt: farm.updatedAt.toISOString()
     };

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '../../components/atoms/Button';
 import { Input } from '../../components/atoms/Input';
-import { ErrorMessage } from '../../components/molecules/ErrorMessage';
+import { NotificationToast } from '../../components/molecules/NotificationToast';
 import { FormField } from '../../components/molecules/FormField';
 import { mapProducerApiError } from '../../services/error-mapper';
 import type { ProducerResponse } from '../../services/types';
@@ -137,7 +137,11 @@ export function ProducerForm({
       </FormField>
 
       {formError !== null ? (
-        <ErrorMessage variant="section" title="Não foi possível salvar" message={formError} />
+        <NotificationToast
+          variant="error"
+          title="Não foi possível salvar"
+          message={formError}
+        />
       ) : null}
 
       <div

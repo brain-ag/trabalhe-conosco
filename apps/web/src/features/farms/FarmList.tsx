@@ -1,5 +1,6 @@
 import { css, useTheme } from '@emotion/react';
 import { Link } from 'react-router-dom';
+import { ArrowRightIcon } from '../../components/atoms/IconButton';
 import type { FarmResponse } from '../../services/types';
 
 export interface FarmListProps {
@@ -8,6 +9,24 @@ export interface FarmListProps {
 
 export function FarmList({ farms }: FarmListProps) {
   const theme = useTheme();
+
+  const cropTagCss = css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexShrink: 0,
+    maxWidth: '100%',
+    minHeight: '28px',
+    padding: `0 ${theme.space[2]}`,
+    borderRadius: theme.radius.pill,
+    border: `1px solid ${theme.color.border.default}`,
+    backgroundColor: theme.color.background.canvas,
+    color: theme.color.text.primary,
+    fontSize: theme.typography.small.fontSize,
+    lineHeight: theme.typography.small.lineHeight,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis'
+  });
 
   return (
     <ul
@@ -29,15 +48,18 @@ export function FarmList({ farms }: FarmListProps) {
           key={farm.id}
           css={css({
             display: 'flex',
-            flexDirection: 'column',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
             gap: theme.space[3],
             padding: theme.space[4],
-            borderRadius: theme.radius.md,
+            borderRadius: theme.radius.lg,
             border: `1px solid ${theme.color.border.default}`,
-            backgroundColor: theme.color.background.surface
+            backgroundColor: theme.color.background.surface,
+            boxShadow: theme.shadow.card
           })}
         >
-          <div>
+          <div css={css({ minWidth: 0, flex: 1 })}>
             <h3
               css={css({
                 margin: 0,
@@ -65,28 +87,63 @@ export function FarmList({ farms }: FarmListProps) {
             >
               Área total: {farm.totalArea} ha
             </p>
+            {farm.crops.length > 0 ? (
+              <div
+                css={css({
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: theme.space[1],
+                  marginTop: theme.space[2]
+                })}
+                aria-label="Culturas"
+                title={farm.crops.join(', ')}
+              >
+                {farm.crops.map((crop) => (
+                  <span key={crop} css={cropTagCss}>
+                    {crop}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p
+                css={css({
+                  margin: `${theme.space[2]} 0 0`,
+                  color: theme.color.text.secondary,
+                  fontSize: theme.typography.small.fontSize
+                })}
+              >
+                Sem culturas
+              </p>
+            )}
           </div>
           <Link
             to={`/farms/${farm.id}`}
+            aria-label="Abrir"
             css={css({
-              alignSelf: 'flex-start',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minHeight: '44px',
-              padding: `${theme.space[2]} ${theme.space[4]}`,
-              borderRadius: theme.radius.sm,
+              width: '44px',
+              height: '44px',
+              flexShrink: 0,
+              borderRadius: theme.radius.pill,
               border: `1px solid ${theme.color.border.default}`,
-              backgroundColor: theme.color.background.canvas,
-              color: theme.color.text.primary,
-              fontWeight: 600,
+              backgroundColor: theme.color.background.surface,
+              color: theme.color.brand.primary,
               textDecoration: 'none',
               '&:hover': {
+                borderColor: theme.color.brand.accent,
+                color: theme.color.brand.accent,
                 filter: 'brightness(0.97)'
+              },
+              '& svg': {
+                display: 'block',
+                width: '20px',
+                height: '20px'
               }
             })}
           >
-            Abrir
+            <ArrowRightIcon />
           </Link>
         </li>
       ))}

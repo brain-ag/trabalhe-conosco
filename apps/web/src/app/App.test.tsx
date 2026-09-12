@@ -31,7 +31,7 @@ describe('App shell', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Painel' })
+      screen.getByRole('heading', { level: 1, name: 'Dashboard' })
     ).toBeInTheDocument();
     expect(await screen.findByText('Total de fazendas')).toBeInTheDocument();
   });
@@ -64,10 +64,10 @@ describe('App shell', () => {
       await screen.findByRole('heading', { level: 1, name: 'Produtores' })
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'Painel' }));
+    await user.click(screen.getByRole('link', { name: 'Dashboard' }));
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Painel' })
+      screen.getByRole('heading', { level: 1, name: 'Dashboard' })
     ).toBeInTheDocument();
   });
 
@@ -78,7 +78,7 @@ describe('App shell', () => {
       screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Voltar ao painel' })
+      screen.getByRole('link', { name: 'Voltar ao dashboard' })
     ).toBeInTheDocument();
   });
 });

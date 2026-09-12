@@ -9,6 +9,8 @@ module.exports = {
     '^.+\\.(t|j)sx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }]
   },
   moduleNameMapper: {
-    '^recharts$': '<rootDir>/src/test/recharts-mock.tsx'
+    '^recharts$': '<rootDir>/src/test/recharts-mock.tsx',
+    '\\.(css|less|sass|scss)$': '<rootDir>/src/test/file-mock.ts',
+    '\\.(png|jpe?g|jfif|gif|svg|webp)$': '<rootDir>/src/test/file-mock.ts'
   }
 };

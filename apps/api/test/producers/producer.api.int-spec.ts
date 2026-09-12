@@ -144,12 +144,84 @@ describe('Producer API (PostgreSQL)', () => {
       .expect(200);
 
     expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0]).toMatchObject({
+      farms: [],
+      crops: []
+    });
     expect(response.body.meta).toEqual({
       page: 1,
       pageSize: 1,
       totalItems: 2,
       totalPages: 2
     });
+  });
+
+  it('lists producers with farm and crop summaries and supports filters', async () => {
+    const maria = await request(server())
+      .post('/api/v1/producers')
+      .send({ document: '39053344705', name: 'Maria Silva' })
+      .expect(201);
+    await request(server())
+      .post('/api/v1/producers')
+      .send({ document: '11222333000181', name: 'Agro Norte LTDA' })
+      .expect(201);
+
+    const farm = await request(server())
+      .post(`/api/v1/producers/${maria.body.id}/farms`)
+      .send({
+        name: 'Fazenda Boa Vista',
+        city: 'Ribeirão Preto',
+        state: 'SP',
+        totalArea: '100.00',
+        agriculturalArea: '60.00',
+        vegetationArea: '40.00'
+      })
+      .expect(201);
+
+    const harvest = await request(server())
+      .post(`/api/v1/farms/${farm.body.id}/harvests`)
+      .send({ label: 'Safra 2021' })
+      .expect(201);
+
+    await request(server())
+      .post(`/api/v1/harvests/${harvest.body.id}/crops`)
+      .send({ name: 'Soja' })
+      .expect(201);
+
+    const listed = await request(server()).get('/api/v1/producers').expect(200);
+    const mariaItem = listed.body.items.find(
+      (item: { id: string }) => item.id === maria.body.id
+    );
+    expect(mariaItem).toMatchObject({
+      farms: ['Fazenda Boa Vista'],
+      crops: ['Soja']
+    });
+
+    const byName = await request(server())
+      .get('/api/v1/producers')
+      .query({ name: 'maria' })
+      .expect(200);
+    expect(byName.body.items).toHaveLength(1);
+    expect(byName.body.items[0].name).toBe('Maria Silva');
+
+    const byCrop = await request(server())
+      .get('/api/v1/producers')
+      .query({ crop: 'soja' })
+      .expect(200);
+    expect(byCrop.body.items).toHaveLength(1);
+    expect(byCrop.body.items[0].id).toBe(maria.body.id);
+
+    const byFarm = await request(server())
+      .get('/api/v1/producers')
+      .query({ farm: 'boa vista' })
+      .expect(200);
+    expect(byFarm.body.items).toHaveLength(1);
+
+    const byDocument = await request(server())
+      .get('/api/v1/producers')
+      .query({ document: '390.533' })
+      .expect(200);
+    expect(byDocument.body.items).toHaveLength(1);
   });
 
   it('gets an existing producer and returns 404 for missing ones', async () => {

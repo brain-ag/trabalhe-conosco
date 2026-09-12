@@ -97,7 +97,8 @@ describe('Farm API (PostgreSQL)', () => {
       state: 'SP',
       totalArea: '100.5',
       agriculturalArea: '60.25',
-      vegetationArea: '40.25'
+      vegetationArea: '40.25',
+      crops: []
     });
     expect(typeof response.body.totalArea).toBe('string');
   });
@@ -124,6 +125,7 @@ describe('Farm API (PostgreSQL)', () => {
 
     expect(listed.body).toHaveLength(1);
     expect(listed.body[0].producerId).toBe(producerId);
+    expect(listed.body[0].crops).toEqual([]);
 
     const missing = await request(server())
       .get(`/api/v1/producers/${randomUUID()}/farms`)

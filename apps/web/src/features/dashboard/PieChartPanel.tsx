@@ -1,4 +1,5 @@
 import { css, useTheme } from '@emotion/react';
+import { useMemo, useState } from 'react';
 import {
   Pie,
   PieChart,
@@ -6,9 +7,26 @@ import {
   Sector,
   type PieSectorShapeProps
 } from 'recharts';
+import {
+  IconButton,
+  NumbersIcon,
+  PercentIcon
+} from '../../components/atoms/IconButton';
 import type { DashboardChartItem } from './chart-adapters';
 
-const CHART_COLORS = ['#2F6F4E', '#B7791F', '#2563EB', '#805AD5', '#C53030', '#2F855A'];
+const CHART_COLORS = [
+  '#185839',
+  '#5fbd92',
+  '#2F855A',
+  '#B7791F',
+  '#2563EB',
+  '#805AD5'
+] as const;
+
+const CHART_ANIMATION_MS = 700;
+const HOVER_OUTER_RADIUS_DELTA = 8;
+
+type LegendDisplayMode = 'absolute' | 'percent';
 
 export interface PieChartPanelProps {
   title: string;
@@ -16,9 +34,21 @@ export interface PieChartPanelProps {
   valueSuffix?: string;
 }
 
-function ColoredPieSector(props: PieSectorShapeProps) {
-  const colorIndex = props.index % CHART_COLORS.length;
-  return <Sector {...props} fill={CHART_COLORS[colorIndex]} />;
+function sectorFill(index: number | undefined): string {
+  const safeIndex = typeof index === 'number' ? index : 0;
+  return CHART_COLORS[safeIndex % CHART_COLORS.length] ?? CHART_COLORS[0];
+}
+
+function formatPercent(value: number, total: number): string {
+  if (total <= 0) {
+    return '0%';
+  }
+
+  const percent = (value / total) * 100;
+  return `${percent.toLocaleString('pt-BR', {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0
+  })}%`;
 }
 
 export function PieChartPanel({
@@ -27,8 +57,39 @@ export function PieChartPanel({
   valueSuffix = ''
 }: PieChartPanelProps) {
   const theme = useTheme();
+  const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
+  const [displayMode, setDisplayMode] = useState<LegendDisplayMode>('absolute');
   const titleId = `chart-title-${slugify(title)}`;
   const isEmpty = items.length === 0;
+
+  const totalValue = useMemo(
+    () => items.reduce((sum, item) => sum + item.value, 0),
+    [items]
+  );
+
+  const renderSector = (props: PieSectorShapeProps) => {
+    const highlighted = activeIndex === props.index;
+    const outerRadius =
+      highlighted && typeof props.outerRadius === 'number'
+        ? props.outerRadius + HOVER_OUTER_RADIUS_DELTA
+        : props.outerRadius;
+
+    return (
+      <Sector
+        {...props}
+        fill={sectorFill(props.index)}
+        outerRadius={outerRadius}
+      />
+    );
+  };
+
+  const toggleDisplayMode = () => {
+    setDisplayMode((current) =>
+      current === 'absolute' ? 'percent' : 'absolute'
+    );
+  };
+
+  const showingPercent = displayMode === 'percent';
 
   return (
     <section
@@ -38,23 +99,48 @@ export function PieChartPanel({
         flexDirection: 'column',
         gap: theme.space[3],
         padding: theme.space[4],
-        borderRadius: theme.radius.md,
+        borderRadius: theme.radius.lg,
         border: `1px solid ${theme.color.border.default}`,
         backgroundColor: theme.color.background.surface,
+        boxShadow: theme.shadow.card,
         minWidth: 0
       })}
     >
-      <h2
-        id={titleId}
+      <div
         css={css({
-          margin: 0,
-          fontSize: theme.typography.h3.fontSize,
-          fontWeight: theme.typography.h3.fontWeight,
-          lineHeight: theme.typography.h3.lineHeight
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: theme.space[3]
         })}
       >
-        {title}
-      </h2>
+        <h2
+          id={titleId}
+          css={css({
+            margin: 0,
+            fontSize: theme.typography.h3.fontSize,
+            fontWeight: theme.typography.h3.fontWeight,
+            lineHeight: theme.typography.h3.lineHeight
+          })}
+        >
+          {title}
+        </h2>
+        {!isEmpty ? (
+          <IconButton
+            type="button"
+            variant="secondary"
+            aria-label={
+              showingPercent
+                ? 'Mostrar valores absolutos'
+                : 'Mostrar porcentagens'
+            }
+            aria-pressed={showingPercent}
+            onClick={toggleDisplayMode}
+          >
+            {showingPercent ? <NumbersIcon /> : <PercentIcon />}
+          </IconButton>
+        ) : null}
+      </div>
 
       {isEmpty ? (
         <p
@@ -94,8 +180,17 @@ export function PieChartPanel({
                   cx="50%"
                   cy="50%"
                   outerRadius={70}
-                  isAnimationActive={false}
-                  shape={ColoredPieSector}
+                  isAnimationActive
+                  animationBegin={80}
+                  animationDuration={CHART_ANIMATION_MS}
+                  animationEasing="ease-out"
+                  shape={renderSector}
+                  onMouseEnter={(_, index) => {
+                    setActiveIndex(index);
+                  }}
+                  onMouseLeave={() => {
+                    setActiveIndex(undefined);
+                  }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -113,16 +208,35 @@ export function PieChartPanel({
           >
             {items.map((item, index) => {
               const colorIndex = index % CHART_COLORS.length;
+              const isActive = activeIndex === index;
+              const legendValue = showingPercent
+                ? formatPercent(item.value, totalValue)
+                : `${item.displayValue}${valueSuffix}`;
+
               return (
                 <li
                   key={`${item.name}-${String(index)}`}
+                  onMouseEnter={() => {
+                    setActiveIndex(index);
+                  }}
+                  onMouseLeave={() => {
+                    setActiveIndex(undefined);
+                  }}
                   css={css({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: theme.space[3],
                     fontSize: theme.typography.body.fontSize,
-                    lineHeight: theme.typography.body.lineHeight
+                    lineHeight: theme.typography.body.lineHeight,
+                    borderRadius: theme.radius.sm,
+                    padding: `${theme.space[1]} ${theme.space[2]}`,
+                    margin: `0 -${theme.space[2]}`,
+                    cursor: 'default',
+                    backgroundColor: isActive
+                      ? 'rgba(24, 88, 57, 0.06)'
+                      : 'transparent',
+                    transition: 'background-color 120ms ease-out'
                   })}
                 >
                   <span
@@ -140,10 +254,19 @@ export function PieChartPanel({
                         height: '10px',
                         borderRadius: '2px',
                         flexShrink: 0,
-                        backgroundColor: CHART_COLORS[colorIndex]
+                        backgroundColor: CHART_COLORS[colorIndex],
+                        transform: isActive ? 'scale(1.15)' : 'scale(1)',
+                        transition: 'transform 120ms ease-out'
                       })}
                     />
-                    <span css={css({ wordBreak: 'break-word' })}>{item.name}</span>
+                    <span
+                      css={css({
+                        wordBreak: 'break-word',
+                        fontWeight: isActive ? 600 : 400
+                      })}
+                    >
+                      {item.name}
+                    </span>
                   </span>
                   <span
                     css={css({
@@ -152,8 +275,7 @@ export function PieChartPanel({
                       whiteSpace: 'nowrap'
                     })}
                   >
-                    {item.displayValue}
-                    {valueSuffix}
+                    {legendValue}
                   </span>
                 </li>
               );

@@ -9,6 +9,11 @@ export interface ProducerResponse {
   updatedAt: string;
 }
 
+export interface ProducerListItem extends ProducerResponse {
+  farms: string[];
+  crops: string[];
+}
+
 export interface PaginationMeta {
   page: number;
   pageSize: number;
@@ -17,7 +22,7 @@ export interface PaginationMeta {
 }
 
 export interface PaginatedProducerResponse {
-  items: ProducerResponse[];
+  items: ProducerListItem[];
   meta: PaginationMeta;
 }
 
@@ -67,6 +72,7 @@ export interface FarmResponse {
   totalArea: string;
   agriculturalArea: string;
   vegetationArea: string;
+  crops: string[];
   createdAt: string;
   updatedAt: string;
 }

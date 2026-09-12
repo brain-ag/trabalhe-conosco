@@ -14,10 +14,19 @@ export interface UpdateProducerData {
 export interface ProducerListQuery {
   page: number;
   pageSize: number;
+  name?: string;
+  document?: string;
+  farm?: string;
+  crop?: string;
+}
+
+export interface ProducerListItem extends Producer {
+  farms: string[];
+  crops: string[];
 }
 
 export interface ProducerListResult {
-  items: Producer[];
+  items: ProducerListItem[];
   totalItems: number;
 }
 

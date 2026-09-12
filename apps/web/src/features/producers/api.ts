@@ -9,6 +9,18 @@ import type {
 export interface ListProducersArgs {
   page?: number;
   pageSize?: number;
+  name?: string;
+  document?: string;
+  farm?: string;
+  crop?: string;
+}
+
+function omitEmpty(value: string | undefined): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }
 
 export const producersApi = brainAgricultureApi.injectEndpoints({
@@ -17,9 +29,20 @@ export const producersApi = brainAgricultureApi.injectEndpoints({
       query: (args) => {
         const page = args?.page ?? 1;
         const pageSize = args?.pageSize ?? 20;
+        const name = omitEmpty(args?.name);
+        const document = omitEmpty(args?.document);
+        const farm = omitEmpty(args?.farm);
+        const crop = omitEmpty(args?.crop);
         return {
           url: '/producers',
-          params: { page, pageSize }
+          params: {
+            page,
+            pageSize,
+            ...(name !== undefined ? { name } : {}),
+            ...(document !== undefined ? { document } : {}),
+            ...(farm !== undefined ? { farm } : {}),
+            ...(crop !== undefined ? { crop } : {})
+          }
         };
       },
       providesTags: (result) =>

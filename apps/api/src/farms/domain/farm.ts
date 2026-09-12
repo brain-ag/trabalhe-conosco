@@ -7,6 +7,8 @@ export interface Farm {
   totalArea: string;
   agriculturalArea: string;
   vegetationArea: string;
+  /** Distinct crop names across all harvests on this farm. */
+  crops: string[];
   createdAt: Date;
   updatedAt: Date;
 }

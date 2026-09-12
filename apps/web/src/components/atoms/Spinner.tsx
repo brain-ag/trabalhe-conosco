@@ -5,8 +5,15 @@ const spin = keyframes({
   to: { transform: 'rotate(360deg)' }
 });
 
-export function Spinner() {
+export interface SpinnerProps {
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export function Spinner({ size = 'md' }: SpinnerProps) {
   const theme = useTheme();
+  const dimension =
+    size === 'sm' ? '0.875rem' : size === 'lg' ? '3rem' : '1.5rem';
+  const borderWidth = size === 'sm' ? '1.5px' : size === 'lg' ? '3px' : '2px';
 
   return (
     <span
@@ -15,12 +22,13 @@ export function Spinner() {
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: '1.5rem',
-        height: '1.5rem',
+        width: dimension,
+        height: dimension,
         borderRadius: '999px',
-        border: `2px solid ${theme.color.border.default}`,
+        border: `${borderWidth} solid ${theme.color.border.default}`,
         borderTopColor: theme.color.brand.primary,
-        animation: `${spin} 0.8s linear infinite`
+        animation: `${spin} 0.8s linear infinite`,
+        flexShrink: 0
       })}
     />
   );

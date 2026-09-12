@@ -1,4 +1,4 @@
-import { css, useTheme } from '@emotion/react';
+import { NotificationToast } from '../../components/molecules/NotificationToast';
 import type { ProducerLocationState } from '../../services/types';
 
 export interface SuccessFlashProps {
@@ -6,23 +6,12 @@ export interface SuccessFlashProps {
 }
 
 export function SuccessFlash({ message }: SuccessFlashProps) {
-  const theme = useTheme();
-
   return (
-    <p
-      role="status"
-      css={css({
-        margin: 0,
-        padding: theme.space[3],
-        borderRadius: theme.radius.md,
-        border: `1px solid ${theme.color.success}`,
-        backgroundColor: theme.color.background.surface,
-        color: theme.color.success,
-        fontWeight: 600
-      })}
-    >
-      {message}
-    </p>
+    <NotificationToast
+      variant="success"
+      message={message}
+      autoDismissMs={4500}
+    />
   );
 }
 

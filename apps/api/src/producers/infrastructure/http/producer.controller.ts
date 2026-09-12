@@ -62,7 +62,11 @@ export class ProducerController {
   ): Promise<PaginatedProducerResponseDto> {
     return this.producers.list({
       page: query.page,
-      pageSize: query.pageSize
+      pageSize: query.pageSize,
+      name: query.name,
+      document: query.document,
+      farm: query.farm,
+      crop: query.crop
     });
   }
 

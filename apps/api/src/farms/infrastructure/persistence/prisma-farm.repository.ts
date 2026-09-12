@@ -15,6 +15,25 @@ import {
   UpdateFarmData
 } from '../../application/farm.repository';
 
+interface FarmRecord {
+  id: string;
+  producerId: string;
+  name: string;
+  city: string;
+  state: string;
+  totalArea: Prisma.Decimal;
+  agriculturalArea: Prisma.Decimal;
+  vegetationArea: Prisma.Decimal;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+type FarmRecordWithHarvestCrops = FarmRecord & {
+  harvests: {
+    crops: { crop: { name: string } }[];
+  }[];
+};
+
 @Injectable()
 export class PrismaFarmRepository implements FarmRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,23 +54,27 @@ export class PrismaFarmRepository implements FarmRepository {
           })
         }
       });
-      return this.map(created);
+      return this.map(created, []);
     } catch (error) {
       this.rethrowKnown(error);
     }
   }
 
   async findById(id: string): Promise<Farm | null> {
-    const found = await this.prisma.farm.findUnique({ where: { id } });
-    return found ? this.map(found) : null;
+    const found = await this.prisma.farm.findUnique({
+      where: { id },
+      include: this.harvestCropsInclude()
+    });
+    return found ? this.mapWithCrops(found) : null;
   }
 
   async listByProducerId(producerId: string): Promise<Farm[]> {
     const items = await this.prisma.farm.findMany({
       where: { producerId },
-      orderBy: { createdAt: 'asc' }
+      orderBy: { createdAt: 'asc' },
+      include: this.harvestCropsInclude()
     });
-    return items.map((item) => this.map(item));
+    return items.map((item) => this.mapWithCrops(item));
   }
 
   async update(id: string, data: UpdateFarmData): Promise<Farm> {
@@ -71,9 +94,10 @@ export class PrismaFarmRepository implements FarmRepository {
           ...(data.vegetationArea !== undefined
             ? { vegetationArea: toPersistenceDecimal(data.vegetationArea) }
             : {})
-        }
+        },
+        include: this.harvestCropsInclude()
       });
-      return this.map(updated);
+      return this.mapWithCrops(updated);
     } catch (error) {
       this.rethrowKnown(error);
     }
@@ -105,18 +129,39 @@ export class PrismaFarmRepository implements FarmRepository {
     return found !== null;
   }
 
-  private map(record: {
-    id: string;
-    producerId: string;
-    name: string;
-    city: string;
-    state: string;
-    totalArea: Prisma.Decimal;
-    agriculturalArea: Prisma.Decimal;
-    vegetationArea: Prisma.Decimal;
-    createdAt: Date;
-    updatedAt: Date;
-  }): Farm {
+  private harvestCropsInclude() {
+    return {
+      harvests: {
+        select: {
+          crops: {
+            select: {
+              crop: {
+                select: { name: true }
+              }
+            }
+          }
+        }
+      }
+    } as const;
+  }
+
+  private mapWithCrops(record: FarmRecordWithHarvestCrops): Farm {
+    return this.map(record, this.distinctCropNames(record.harvests));
+  }
+
+  private distinctCropNames(
+    harvests: FarmRecordWithHarvestCrops['harvests']
+  ): string[] {
+    const names = new Set<string>();
+    for (const harvest of harvests) {
+      for (const link of harvest.crops) {
+        names.add(link.crop.name);
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }
+
+  private map(record: FarmRecord, crops: string[]): Farm {
     const areas = fromFarmAreaDecimals({
       totalArea: record.totalArea,
       agriculturalArea: record.agriculturalArea,
@@ -132,6 +177,7 @@ export class PrismaFarmRepository implements FarmRepository {
       totalArea: areas.totalArea,
       agriculturalArea: areas.agriculturalArea,
       vegetationArea: areas.vegetationArea,
+      crops,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt
     };

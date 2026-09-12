@@ -2,8 +2,18 @@ import { css, useTheme } from '@emotion/react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
+import {
+  DeleteIcon,
+  EditIcon,
+  IconButton
+} from '../components/atoms/IconButton';
+import { Breadcrumbs } from '../components/molecules/Breadcrumbs';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
 import { LoadingState } from '../components/molecules/LoadingState';
+import {
+  DetailHeroHeader,
+  entityInitials
+} from '../components/organisms/DetailHeroHeader';
 import { ConfirmDialog } from '../components/organisms/ConfirmDialog';
 import { ProducerFarmsSection } from '../features/farms/ProducerFarmsSection';
 import {
@@ -88,72 +98,50 @@ export function ProducerDetailPage() {
           gap: theme.space[3]
         })}
       >
-        <nav aria-label="Trilha de navegação">
-          <Link to="/producers">Produtores</Link>
-          <span aria-hidden="true"> / </span>
-          <span>{data.name}</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: 'Produtores', to: '/producers' },
+            { label: data.name }
+          ]}
+        />
 
         {flash !== null ? <SuccessFlash message={flash} /> : null}
 
-        <div
-          css={css({
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: theme.space[3]
-          })}
-        >
-          <div>
-            <h1
-              id="producer-detail-title"
-              css={css({
-                margin: 0,
-                fontSize: theme.typography.h1.fontSize,
-                fontWeight: theme.typography.h1.fontWeight,
-                lineHeight: theme.typography.h1.lineHeight
-              })}
-            >
-              {data.name}
-            </h1>
-            <p
-              css={css({
-                margin: `${theme.space[2]} 0 0`,
-                color: theme.color.text.secondary
-              })}
-            >
+        <DetailHeroHeader
+          title={data.name}
+          titleId="producer-detail-title"
+          initials={entityInitials(data.name)}
+          meta={
+            <p css={css({ margin: 0 })}>
               {describeProducerDocument(data.document, data.documentType)}
             </p>
-          </div>
-          <div
-            css={css({
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: theme.space[2]
-            })}
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                void navigate(`/producers/${data.id}/edit`);
-              }}
-            >
-              Editar
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => {
-                setDeleteError(null);
-                setConfirmOpen(true);
-              }}
-            >
-              Excluir
-            </Button>
-          </div>
-        </div>
+          }
+          actions={
+            <>
+              <IconButton
+                type="button"
+                variant="secondary"
+                aria-label="Editar"
+                onClick={() => {
+                  void navigate(`/producers/${data.id}/edit`);
+                }}
+              >
+                <EditIcon />
+              </IconButton>
+              <IconButton
+                type="button"
+                variant="danger"
+                aria-label="Excluir"
+                onClick={() => {
+                  setDeleteError(null);
+                  setConfirmOpen(true);
+                }}
+              >
+                <DeleteIcon />
+              </IconButton>
+            </>
+          }
+        />
       </div>
 
       <ProducerFarmsSection producerId={data.id} />

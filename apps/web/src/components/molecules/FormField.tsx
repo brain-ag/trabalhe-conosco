@@ -12,7 +12,7 @@ export interface FormFieldProps {
   label: string;
   htmlFor?: string;
   required?: boolean;
-  helperText?: string;
+  helperText?: ReactNode;
   errorMessage?: string;
   children: ReactNode;
 }
@@ -37,7 +37,7 @@ export function FormField({
   const fieldId = htmlFor ?? generatedId;
   const helperId = `${fieldId}-helper`;
   const errorId = `${fieldId}-error`;
-  const hasHelper = helperText !== undefined && helperText.length > 0;
+  const hasHelper = helperText !== undefined && helperText !== null && helperText !== '';
   const hasError = errorMessage !== undefined && errorMessage.length > 0;
   const describedBy = [hasHelper ? helperId : null, hasError ? errorId : null]
     .filter((value): value is string => value !== null)

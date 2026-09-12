@@ -32,7 +32,7 @@ export function NotFoundPage() {
       >
         A rota solicitada não existe.
       </p>
-      <Link to="/">Voltar ao painel</Link>
+      <Link to="/">Voltar ao dashboard</Link>
     </section>
   );
 }

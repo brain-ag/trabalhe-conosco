@@ -129,6 +129,46 @@
                 }
               ]
             }
+          },
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "description": "Filter by producer name (case-insensitive contains)",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "document",
+            "required": false,
+            "in": "query",
+            "description": "Filter by document digits (contains)",
+            "schema": {
+              "type": "string",
+              "maxLength": 14
+            }
+          },
+          {
+            "name": "farm",
+            "required": false,
+            "in": "query",
+            "description": "Filter by farm name (case-insensitive contains)",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "crop",
+            "required": false,
+            "in": "query",
+            "description": "Filter by crop name (case-insensitive contains)",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
           }
         ],
         "responses": {
@@ -1135,6 +1175,59 @@
           "updatedAt"
         ]
       },
+      "ProducerListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "CPF",
+              "CNPJ"
+            ]
+          },
+          "document": {
+            "type": "string",
+            "example": "39053344705"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "farms": {
+            "description": "Farm names owned by the producer",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "crops": {
+            "description": "Distinct crop names across the producer farms",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "documentType",
+          "document",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "farms",
+          "crops"
+        ]
+      },
       "Object": {
         "type": "object",
         "properties": {}
@@ -1168,7 +1261,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ProducerResponseDto"
+              "$ref": "#/components/schemas/ProducerListItemDto"
             }
           },
           "meta": {

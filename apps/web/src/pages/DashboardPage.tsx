@@ -1,7 +1,7 @@
 import { css, useTheme } from '@emotion/react';
 import { Button } from '../components/atoms/Button';
+import { Spinner } from '../components/atoms/Spinner';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
-import { LoadingState } from '../components/molecules/LoadingState';
 import { useGetDashboardQuery } from '../features/dashboard/api';
 import {
   adaptCrops,
@@ -16,6 +16,17 @@ export function DashboardPage() {
   const theme = useTheme();
   const { data, isLoading, isError, isFetching, refetch } =
     useGetDashboardQuery(undefined);
+
+  const viewportCenterCss = css({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.space[4],
+    width: '100%',
+    minHeight: 'calc(100vh - 12rem)',
+    textAlign: 'center'
+  });
 
   return (
     <section
@@ -44,34 +55,57 @@ export function DashboardPage() {
             lineHeight: theme.typography.h1.lineHeight
           })}
         >
-          Painel
+          Dashboard
         </h1>
       </div>
 
-      {isLoading ? <LoadingState message="Carregando painel…" /> : null}
+      {isLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          css={viewportCenterCss}
+        >
+          <Spinner size="lg" />
+          <p
+            css={css({
+              margin: 0,
+              color: theme.color.text.secondary,
+              fontSize: theme.typography.body.fontSize
+            })}
+          >
+            Carregando dashboard…
+          </p>
+        </div>
+      ) : null}
 
       {!isLoading && isError ? (
-        <div
-          css={css({
-            display: 'flex',
-            flexDirection: 'column',
-            gap: theme.space[3]
-          })}
-        >
-          <ErrorMessage
-            variant="section"
-            title="Falha ao carregar"
-            message="Não foi possível carregar o painel."
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              void refetch();
-            }}
+        <div css={viewportCenterCss}>
+          <div
+            css={css({
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: theme.space[4],
+              maxWidth: '28rem',
+              width: '100%'
+            })}
           >
-            Tentar novamente
-          </Button>
+            <ErrorMessage
+              variant="page"
+              title="Falha ao carregar"
+              message="Não foi possível carregar o dashboard. Verifique sua conexão e tente novamente."
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                void refetch();
+              }}
+            >
+              Tentar novamente
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -103,10 +137,14 @@ export function DashboardPage() {
             <MetricCard
               label="Total de fazendas"
               value={String(data.totals.farms)}
+              background={`linear-gradient(to right, #185839, #5fbd92)`}
+              textColor="#ffffff"
             />
             <MetricCard
               label="Total de hectares"
               value={formatHectaresDisplay(data.totals.hectares)}
+              background={`linear-gradient(to right, #185839, #5fbd92)`}
+              textColor="#ffffff"
             />
           </div>
 
@@ -128,10 +166,18 @@ export function DashboardPage() {
               title="Distribuição por cultura"
               items={adaptCrops(data.crops)}
             />
-            <PieChartPanel
-              title="Uso do solo"
-              items={adaptLandUse(data.landUse)}
-            />
+            <div
+              css={css({
+                '@media (min-width: 1024px)': {
+                  gridColumn: '1 / -1'
+                }
+              })}
+            >
+              <PieChartPanel
+                title="Uso do solo"
+                items={adaptLandUse(data.landUse)}
+              />
+            </div>
           </div>
         </>
       ) : null}

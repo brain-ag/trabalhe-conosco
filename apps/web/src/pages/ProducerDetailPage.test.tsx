@@ -50,7 +50,7 @@ describe('ProducerDetailPage', () => {
 
   it('shows populated farms cards', async () => {
     const producer = buildProducer();
-    const farm = buildFarm();
+    const farm = buildFarm({ crops: ['Soja', 'Milho'] });
     jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = requestUrl(input);
       if (url.includes(`/producers/${producer.id}/farms`)) {
@@ -71,6 +71,9 @@ describe('ProducerDetailPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Ribeirão Preto / SP')).toBeInTheDocument();
     expect(screen.getByText('Área total: 100.50 ha')).toBeInTheDocument();
+    expect(screen.getByLabelText('Culturas')).toBeInTheDocument();
+    expect(screen.getByText('Soja')).toBeInTheDocument();
+    expect(screen.getByText('Milho')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute(
       'href',
       `/farms/${farm.id}`

@@ -6,6 +6,7 @@ import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { Producer } from '../../domain/producer';
 import {
   CreateProducerData,
+  ProducerListItem,
   ProducerListQuery,
   ProducerListResult,
   ProducerRepository,
@@ -38,17 +39,39 @@ export class PrismaProducerRepository implements ProducerRepository {
 
   async list(query: ProducerListQuery): Promise<ProducerListResult> {
     const skip = (query.page - 1) * query.pageSize;
-    const [items, totalItems] = await this.prisma.$transaction([
+    const where = this.buildListWhere(query);
+
+    const [records, totalItems] = await this.prisma.$transaction([
       this.prisma.producer.findMany({
+        where,
         skip,
         take: query.pageSize,
-        orderBy: { createdAt: 'asc' }
+        orderBy: { createdAt: 'asc' },
+        include: {
+          farms: {
+            orderBy: { name: 'asc' },
+            select: {
+              name: true,
+              harvests: {
+                select: {
+                  crops: {
+                    select: {
+                      crop: {
+                        select: { name: true }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }),
-      this.prisma.producer.count()
+      this.prisma.producer.count({ where })
     ]);
 
     return {
-      items: items.map((item) => this.map(item)),
+      items: records.map((record) => this.mapListItem(record)),
       totalItems
     };
   }
@@ -95,6 +118,83 @@ export class PrismaProducerRepository implements ProducerRepository {
     } catch (error) {
       this.rethrowKnown(error);
     }
+  }
+
+  private buildListWhere(query: ProducerListQuery): Prisma.ProducerWhereInput {
+    const and: Prisma.ProducerWhereInput[] = [];
+
+    if (query.name !== undefined && query.name.length > 0) {
+      and.push({
+        name: { contains: query.name, mode: 'insensitive' }
+      });
+    }
+
+    if (query.document !== undefined && query.document.length > 0) {
+      and.push({
+        document: { contains: query.document }
+      });
+    }
+
+    if (query.farm !== undefined && query.farm.length > 0) {
+      and.push({
+        farms: {
+          some: {
+            name: { contains: query.farm, mode: 'insensitive' }
+          }
+        }
+      });
+    }
+
+    if (query.crop !== undefined && query.crop.length > 0) {
+      and.push({
+        farms: {
+          some: {
+            harvests: {
+              some: {
+                crops: {
+                  some: {
+                    crop: {
+                      name: { contains: query.crop, mode: 'insensitive' }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    return and.length > 0 ? { AND: and } : {};
+  }
+
+  private mapListItem(record: {
+    id: string;
+    document: string;
+    name: string;
+    createdAt: Date;
+    updatedAt: Date;
+    farms: {
+      name: string;
+      harvests: {
+        crops: { crop: { name: string } }[];
+      }[];
+    }[];
+  }): ProducerListItem {
+    const cropNames = new Set<string>();
+    for (const farm of record.farms) {
+      for (const harvest of farm.harvests) {
+        for (const link of harvest.crops) {
+          cropNames.add(link.crop.name);
+        }
+      }
+    }
+
+    return {
+      ...this.map(record),
+      farms: record.farms.map((farm) => farm.name),
+      crops: [...cropNames].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    };
   }
 
   private map(record: {

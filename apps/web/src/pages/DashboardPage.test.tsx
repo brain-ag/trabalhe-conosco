@@ -41,7 +41,7 @@ describe('DashboardPage', () => {
 
     renderWithProviders(<AppRoutes />, { route: '/' });
 
-    expect(screen.getByText('Carregando painel…')).toBeInTheDocument();
+    expect(screen.getByText('Carregando dashboard…')).toBeInTheDocument();
 
     resolveDashboard?.(await jsonResponse(buildDashboard()));
 
@@ -105,6 +105,19 @@ describe('DashboardPage', () => {
     expect(within(landUse).getByText('97,25 ha')).toBeInTheDocument();
     expect(within(landUse).getByText('Área de vegetação')).toBeInTheDocument();
     expect(within(landUse).getByText('63,75 ha')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(
+      within(byState).getByRole('button', { name: 'Mostrar porcentagens' })
+    );
+    expect(within(byState).getByText('33,3%')).toBeInTheDocument();
+    expect(within(byState).getByText('66,7%')).toBeInTheDocument();
+
+    await user.click(
+      within(byState).getByRole('button', { name: 'Mostrar valores absolutos' })
+    );
+    expect(within(byState).getByText('1')).toBeInTheDocument();
+    expect(within(byState).getByText('2')).toBeInTheDocument();
 
     expect(screen.queryByText('Sem dados')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('chart-responsive').length).toBeGreaterThan(0);

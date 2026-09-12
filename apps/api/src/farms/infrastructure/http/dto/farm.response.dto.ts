@@ -34,6 +34,13 @@ export class FarmResponseDto {
   })
   vegetationArea!: string;
 
+  @ApiProperty({
+    type: [String],
+    example: ['Soja', 'Milho'],
+    description: 'Distinct crop names across all harvests on this farm'
+  })
+  crops!: string[];
+
   @ApiProperty()
   createdAt!: string;
 

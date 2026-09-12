@@ -1,6 +1,7 @@
 import { css, useTheme } from '@emotion/react';
 import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import logoUrl from '../../assets/logo-mark.png';
 
 interface AppLayoutProps {
   children?: ReactNode;
@@ -37,15 +38,28 @@ export function AppLayout({ children }: AppLayoutProps) {
             margin: '0 auto'
           })}
         >
-          <p
+          <NavLink
+            to="/"
+            aria-label="Brain Agriculture"
             css={css({
-              margin: 0,
-              fontWeight: 700,
-              color: theme.color.brand.primary
+              display: 'inline-flex',
+              alignItems: 'center',
+              textDecoration: 'none',
+              lineHeight: 0
             })}
           >
-            Brain Agriculture
-          </p>
+            <img
+              src={logoUrl}
+              alt="Brain Agriculture"
+              css={css({
+                display: 'block',
+                height: '64px',
+                width: 'auto',
+                objectFit: 'contain',
+                marginLeft: '2rem',
+              })}
+            />
+          </NavLink>
           <nav aria-label="Principal">
             <ul
               css={css({
@@ -59,7 +73,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               <li>
                 <NavLink to="/" end css={linkCss(theme)}>
                   {({ isActive }) => (
-                    <span css={linkLabelCss(theme, isActive)}>Painel</span>
+                    <span css={linkLabelCss(theme, isActive)}>Dashboard</span>
                   )}
                 </NavLink>
               </li>

@@ -1,7 +1,7 @@
 export const theme = {
   color: {
     background: {
-      canvas: '#F7F8F5',
+      canvas: '#F5F5F5',
       surface: '#FFFFFF'
     },
     text: {
@@ -9,16 +9,16 @@ export const theme = {
       secondary: '#52606D'
     },
     border: {
-      default: '#D9E2EC'
+      default: '#E5E7EB'
     },
     brand: {
-      primary: '#2F6F4E',
-      accent: '#B7791F'
+      primary: '#185839',
+      accent: '#5fbd92'
     },
-    success: '#2F855A',
+    success: '#185839',
     warning: '#B7791F',
     danger: '#C53030',
-    focus: '#2563EB'
+    focus: '#5fbd92'
   },
   typography: {
     fontFamily:
@@ -38,8 +38,13 @@ export const theme = {
     8: '32px'
   },
   radius: {
-    sm: '4px',
-    md: '8px'
+    sm: '12px',
+    md: '20px',
+    lg: '24px',
+    pill: '999px'
+  },
+  shadow: {
+    card: '0 1px 3px rgba(24, 88, 57, 0.06), 0 8px 24px rgba(24, 88, 57, 0.06)'
   }
 } as const;
 

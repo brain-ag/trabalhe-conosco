@@ -27,7 +27,7 @@ export function Button({
       aria-busy={loading || undefined}
       css={css({
         appearance: 'none',
-        borderRadius: theme.radius.sm,
+        borderRadius: theme.radius.pill,
         border: `1px solid ${borderColor(theme, variant)}`,
         backgroundColor: backgroundColor(theme, variant),
         color: textColor(theme, variant),
