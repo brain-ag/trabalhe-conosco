@@ -1,6 +1,7 @@
 import { css, useTheme } from '@emotion/react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
+import { Breadcrumbs } from '../components/molecules/Breadcrumbs';
 import { LoadingState } from '../components/molecules/LoadingState';
 import { FarmForm } from '../features/farms/FarmForm';
 import { useGetFarmQuery } from '../features/farms/api';
@@ -127,13 +128,13 @@ export function FarmFormPage() {
         gap: theme.space[4]
       })}
     >
-      <nav aria-label="Trilha de navegação">
-        <Link to="/producers">Produtores</Link>
-        <span aria-hidden="true"> / </span>
-        <Link to={`/producers/${producer.id}`}>{producer.name}</Link>
-        <span aria-hidden="true"> / </span>
-        <span>{isEdit ? (farm?.name ?? 'Editar') : 'Nova fazenda'}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: 'Produtores', to: '/producers' },
+          { label: producer.name, to: `/producers/${producer.id}` },
+          { label: isEdit ? (farm?.name ?? 'Editar') : 'Nova fazenda' }
+        ]}
+      />
 
       <h1
         id="farm-form-title"

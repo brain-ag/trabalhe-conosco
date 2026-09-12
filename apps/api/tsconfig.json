@@ -1,14 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "baseUrl": "./src",
     "declaration": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "module": "commonjs",
+    "moduleResolution": "bundler",
     "outDir": "./dist",
     "paths": {
-      "@/*": ["*"]
+      "@/*": ["./src/*"]
     },
     "rootDir": "./src",
     "sourceMap": true,

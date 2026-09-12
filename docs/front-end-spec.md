@@ -1,9 +1,9 @@
 # Brain Agriculture v2 UI/UX Specification
 
-**Version:** 1.0.0
-**Last Updated:** 2026-09-10
-**Status:** Approved for Stories
-**Author:** Uma (@ux-design-expert)
+**Version:** 1.2.0
+**Last Updated:** 2026-09-12
+**Status:** Approved for Stories + post-MVP UX refinements (farm detail hierarchy)
+**Author:** Uma (@ux-design-expert) / Delivery polish
 
 ---
 
@@ -53,6 +53,7 @@ Authority order applied:
 | Date | Version | Description | Author |
 | --- | --- | --- | --- |
 | 2026-09-10 | 1.0.0 | Initial UX/UI specification for frontend stories | Uma |
+| 2026-09-12 | 1.1.0 | UF select, IBGE city combobox, area assist, brand tokens, icons, producer cover, breadcrumbs | Delivery |
 
 ## Information Architecture
 
@@ -69,8 +70,8 @@ graph TD
     C2 --> D[Farm Detail]
     D --> D1[Edit Farm]
     D --> D2[New Harvest]
-    D --> D3[Edit Harvest]
-    D --> D4[Manage Harvest Crops Inline]
+    D --> D3[Edit Harvest Label]
+    D --> D4[Harvest Edit Mode / Crop Modal]
     A --> E[Not Found]
 ```
 
@@ -98,13 +99,13 @@ Routes follow the architecture document:
 
 **Secondary Navigation:** contextual actions inside detail screens: edit current resource, create child resource, delete current resource, and return to parent/list.
 
-**Breadcrumb Strategy:** use compact breadcrumbs on detail and form screens:
+**Breadcrumb Strategy:** use compact breadcrumbs on detail and form screens, styled with brand primary links (`#185839`) and secondary current page text:
 
 ```text
-Producers / Maria Souza / Fazenda Boa Vista / Safra 2022
+Produtores / Maria Souza / Fazenda Boa Vista
 ```
 
-On mobile, breadcrumbs collapse to a single "Back" link plus current title.
+Component: `Breadcrumbs` molecule. On mobile, breadcrumbs wrap; keep all segments when space allows.
 
 ## User Flows
 
@@ -206,11 +207,11 @@ graph TD
 
 ```mermaid
 graph TD
-    A[Open farm form] --> B[Fill name city state and areas]
+    A[Open farm form] --> B[Select UF then city then areas]
     B --> C{Client format valid?}
-    C -->|No| D[Show required/decimal errors]
+    C -->|No| D[Show required/decimal/UF errors]
     C -->|Yes| E{Area sum appears invalid?}
-    E -->|Yes| F[Show inline warning and keep submit available or disabled by implementation story decision]
+    E -->|Yes| F[Show inline warning; submit still possible until backend rejects]
     E -->|No| G[Submit]
     F --> G
     G --> H{API result}
@@ -220,7 +221,7 @@ graph TD
     H -->|Other error| L[Show general error]
 ```
 
-**Notes:** The frontend can provide immediate area-sum feedback using the string decimal strategy approved by Data Engineer. It must still display backend errors because PostgreSQL/domain rules are final.
+**Notes:** Field order is **Name → State (UF) → City → areas**. City is disabled until UF is selected. City suggestions come from IBGE when online; free typing remains allowed. When exactly two area fields are filled, blur may auto-fill the third with exact decimal arithmetic. Backend `INVALID_FARM_AREAS` remains authoritative.
 
 ### Manage Harvests and Crops in Farm Context
 
@@ -233,19 +234,22 @@ graph TD
 ```mermaid
 graph TD
     A[Open Farm Detail] --> B{Harvests exist?}
-    B -->|No| C[Show empty harvests section with Add harvest]
-    B -->|Yes| D[Show harvest list]
-    D --> E[Expand or select harvest]
-    E --> F[Show associated crops]
-    F --> G[Add crop inline]
-    G --> H{API result}
-    H -->|201| I[Show crop chip/list item]
-    H -->|409| J[Show duplicate crop message]
-    H -->|400| K[Show crop name error]
-    F --> L[Remove crop association]
+    B -->|No| C[Show empty harvests section with + Nova safra]
+    B -->|Yes| D[Show compact harvest cards newest first]
+    D --> E[Read mode: year label + crop chips no remove]
+    E --> F[Overflow menu]
+    F --> G[Edit harvest mode]
+    G --> H[Removable chips + Add crop]
+    F --> I[Add crop opens modal]
+    I --> J{API result}
+    J -->|201| K[Close modal and refresh chips]
+    J -->|409| L[Show duplicate crop message in modal]
+    J -->|400| M[Show crop name error in modal]
+    G --> N[Remove crop association with confirm]
+    F --> O[Delete harvest with confirm]
 ```
 
-**Notes:** There is no global Crop catalog screen and no independent Crop CRUD. Crop names are free text within the harvest association flow.
+**Notes:** There is no global Crop catalog screen and no independent Crop CRUD. Crop names are free text within the harvest association flow. Removal of a crop association is available only while the harvest card is in edit mode (ADR-003). Add crop uses a contextual modal, not a permanent inline input.
 
 ## Key Screen Layouts and Low-Fidelity Wireframes
 
@@ -282,15 +286,13 @@ graph TD
 
 ```text
 +------------------------------------------------------+
-| Dashboard                                    [Retry]  |
+| Dashboard                                             |
 +-----------------------+------------------------------+
-| Total farms           | Total hectares               |
+| Total farms (gradient)| Total hectares (gradient)    |
 +-----------------------+------------------------------+
-| Pie: By state         | Text values / legend         |
+| Pie: By state         | Pie: By crop                 |
 +-----------------------+------------------------------+
-| Pie: By crop          | Text values / legend         |
-+-----------------------+------------------------------+
-| Pie: Land use         | Text values / legend         |
+| Pie: Land use (full width on desktop)                |
 +-----------------------+------------------------------+
 ```
 
@@ -351,14 +353,18 @@ graph TD
 
 ```text
 +------------------------------------------------------+
-| Producers / Maria Souza             [Edit] [Delete]  |
-| CPF ***.***.***-01                                  |
+| Produtores / Maria Souza              [edit] [delete]|
+| ######## green cover gradient ###################### |
+| (MS) Maria Souza                                     |
+|      CPF ***.***.***-01                              |
 +------------------------------------------------------+
-| Farms                                  [Add farm]    |
-| Fazenda Boa Vista  Campinas, SP  1200 ha   [Open]   |
-| Fazenda Norte      Goiania, GO    860 ha   [Open]   |
+| Fazendas                               [Add farm]    |
+| Fazenda Boa Vista  Campinas, SP  1200 ha          → |
+| Fazenda Norte      Goiania, GO    860 ha          → |
 +------------------------------------------------------+
 ```
+
+Producer summary uses a social-style cover (`DetailHeroHeader` / equivalent): brand gradient (`#185839` → `#5fbd92`), avatar initials, name, document, and icon actions. Farm cards open via a right-aligned arrow control (`aria-label="Abrir"`).
 
 ### FarmFormPage
 
@@ -373,43 +379,52 @@ graph TD
 
 ```text
 +------------------------------------------------------+
-| New Farm for Maria Souza                             |
-| Name        [________________________]               |
-| City        [________________] State [___________]   |
+| Nova fazenda (contexto do produtor)                  |
+| Nome        [________________________]               |
+| Estado      [UF select ______________]               |
+| Cidade      [combobox IBGE __________]               |
 | Total ha    [________]                              |
 | Agric. ha   [________] Vegetation ha [________]     |
-| Area feedback / API error                            |
-| [Cancel]                                  [Save]     |
+| Area feedback / auto-fill hint / API error           |
+| [Cancelar]                                [Salvar]  |
 +------------------------------------------------------+
 ```
 
 ### FarmDetailPage
 
-**Purpose:** Show farm details, harvests, and crop associations.
+**Purpose:** Show farm details, harvests, and crop associations with clear hierarchy (farm primary, harvests as temporal groups, crops secondary).
 
 **Key Elements:**
 
-- Farm summary and area breakdown.
-- Edit/delete farm actions.
-- Harvest section with create action.
-- Harvest cards with crop chips and inline crop add/remove.
+- Farm hero header (name, city/state, producer link, edit/delete).
+- Area summary cards: total, agricultural, vegetation, optional unclassified remainder; usage progress bar.
+- Harvest section header with count and **+ Nova safra**.
+- Compact harvest cards (display year/label without redundant “Safra ” prefix), crop count, read-only chips.
+- Harvest overflow menu: edit harvest, add crop, delete harvest.
+- Edit mode: removable chips + add-crop action; crop removal confirm remains.
+- Add crop via modal (harvest context + crop name).
 
 ```text
 +------------------------------------------------------+
-| Farms / Fazenda Boa Vista            [Edit] [Delete] |
-| Campinas, SP | Total 1200 ha | Agric 800 | Veg 300  |
+| Produtores / Maria / Fazenda Boa Vista               |
+| Fazenda Boa Vista                  [Edit] [Delete]   |
+| Campinas, SP · Produtor: Maria                       |
 +------------------------------------------------------+
-| Harvests                               [Add harvest] |
-| Safra 2021                          [Edit] [Delete] |
-| Crops: [Soja x] [Milho x] [Add crop ______ +]       |
-| Safra 2022                          [Edit] [Delete] |
-| Crops: Empty state | [Add crop ______ +]             |
+| Áreas                                                |
+| [Total 480,75 ha] [Agric 320,50 66,7%] [Veg …] …    |
+| Uso registrado: 440,75 / 480,75 ha   91,7%  [====]  |
++------------------------------------------------------+
+| Safras (2)                           [+ Nova safra]  |
+| 2023                    2 culturas              ⋮    |
+| [ Milho ] [ Algodão ]                                |
+| 2022                    2 culturas              ⋮    |
+| [ Soja ] [ Algodão ]                                 |
 +------------------------------------------------------+
 ```
 
 ### Dialogs
 
-Use modal dialogs only for destructive confirmations and small contextual create/edit interactions when a full page would add unnecessary navigation. Producer and farm forms should be pages because they are primary resources with multiple fields. Harvest create/edit can be contextual modal or inline section because it is a short label-only form. Crop association should be inline inside the harvest card.
+Use modal dialogs for destructive confirmations and small contextual create/edit interactions when a full page would add unnecessary navigation. Producer and farm forms should be pages because they are primary resources with multiple fields. Harvest create/edit remains a contextual modal (label-only). **Crop association uses a contextual modal** opened from the harvest menu or edit mode (ADR-003); do not keep a permanent add-crop input inside every harvest card.
 
 ## Screen Inventory
 
@@ -420,10 +435,11 @@ Use modal dialogs only for destructive confirmations and small contextual create
 | Producer form | Page | Save, cancel | Dirty, submitting, success, validation error, API error |
 | Producer detail | Page | Edit, delete, add farm, open farm | Loading, empty farms, loaded, error, not found |
 | Farm form | Page | Save, cancel | Dirty, area warning/error, submitting, success, API error |
-| Farm detail | Page | Edit, delete, add harvest, edit/delete harvest, add/remove crop | Loading, empty harvests, empty crops, loaded, error, not found |
+| Farm detail | Page | Edit, delete, + Nova safra, harvest menu (edit/add crop/delete), crop remove in edit mode | Loading, empty harvests, empty crops, loaded, error, not found |
 | Delete confirmation | Dialog | Confirm, cancel | Idle, submitting, API error |
-| Harvest form | Inline or dialog | Save, cancel | Required error, submitting, duplicate label conflict |
-| Crop association | Inline form | Add crop, remove crop | Required error, submitting, duplicate crop conflict |
+| Harvest form | Dialog | Save, cancel | Required error, submitting, duplicate label conflict |
+| Crop association | Dialog | Add, cancel | Required error, submitting, duplicate crop conflict |
+| Harvest card edit mode | Inline state | Concluir, alterar rótulo, add crop, remove crop | Editing, removing |
 
 ## Loading, Empty, Error, and Success States
 
@@ -480,26 +496,37 @@ Use modal dialogs only for destructive confirmations and small contextual create
 ### Decimal Areas
 
 - Inputs remain text inputs with decimal-oriented input mode.
-- Labels: "Total area (ha)", "Agricultural area (ha)", "Vegetation area (ha)".
+- Labels: "Área total (ha)", "Área agricultável (ha)", "Área de vegetação (ha)".
 - Accept strings like `0`, `1250`, `1250.50`.
 - Reject obvious invalid format client-side: empty, negative, comma decimals, scientific notation, `NaN`, `Infinity`.
-- Show area allocation feedback below the group:
-  - valid: optional neutral text with remaining hectares;
-  - invalid: "Agricultural area plus vegetation area cannot exceed total area."
+- When exactly two area fields are valid and one is empty, blur may auto-fill the empty field (exact decimal helpers).
+- Show **live** area allocation feedback when the sum exceeds total; disable Save while invalid.
+- Farm detail shows display-only usage: used/remaining hectares, percentages, and a simple progress bar (ADR-003).
 - Backend `400 INVALID_FARM_AREAS` remains final and must be displayed.
+
+### State and City
+
+- **Estado:** required `<select>` with 27 Brazilian UFs (`AC`…`TO` + `DF`).
+- **Cidade:** combobox (`CityCombobox`) enabled after UF; filters IBGE municipalities; free text allowed; helper explains IBGE suggestions.
+- Changing UF clears city to avoid inconsistent pairs.
 
 ### Harvests
 
 - Harvest label is a simple required text field, example "Safra 2022".
+- On farm detail, cards display the label without a leading “Safra ” prefix when present (section title already says Safras).
+- List harvests newest-first when a year can be extracted from the label.
 - Duplicate label conflict in the same farm shows a contextual message.
 - No calendar picker or agricultural season model is introduced.
+- Primary section CTA: **+ Nova safra**.
 
 ### Crops
 
-- Crop association uses one text field inside each harvest.
+- Crop association opens a modal with harvest context + crop name field (not a permanent inline input).
+- Read mode shows chips without remove controls.
+- Edit mode shows removable chips (`×`) and optional “+ Adicionar cultura”.
 - Add action submits the crop name and lets backend create/reuse the catalog entry.
-- Duplicate crop association shows a contextual `409` message.
-- Crop chips/list items have accessible remove buttons named with the crop, e.g. "Remove Soja from Safra 2021".
+- Duplicate crop association shows a contextual `409` message in the modal.
+- Crop remove buttons (edit mode only) are named with the crop, e.g. "Remover Soja de Safra 2021".
 - No independent Crop catalog CRUD screen.
 
 ## Dashboard Specification
@@ -594,14 +621,14 @@ The UI should feel like a quiet operational SaaS tool for agricultural data mana
 | `color.text.primary` | `#1F2933` | Main text |
 | `color.text.secondary` | `#52606D` | Metadata and helper text |
 | `color.border.default` | `#D9E2EC` | Inputs, panels, dividers |
-| `color.brand.primary` | `#2F6F4E` | Primary actions and active nav |
-| `color.brand.accent` | `#B7791F` | Secondary emphasis and chart accent |
-| `color.success` | `#2F855A` | Success feedback |
+| `color.brand.primary` | `#185839` | Primary actions and active nav |
+| `color.brand.accent` | `#5fbd92` | Secondary emphasis, cover gradient, focus |
+| `color.success` | `#185839` | Success feedback |
 | `color.warning` | `#B7791F` | Warnings |
 | `color.danger` | `#C53030` | Destructive actions and errors |
-| `color.focus` | `#2563EB` | Focus outline |
+| `color.focus` | `#5fbd92` | Focus outline |
 
-Palette note: use green as a restrained brand signal, balanced with neutral surfaces and amber/blue accents. Do not make the UI a one-hue green theme.
+Palette note: restrained green brand (`#185839` / `#5fbd92`) on neutral surfaces. Cover headers and metric cards may use brand gradients; avoid a one-hue green theme for the whole app.
 
 ### Typography
 
@@ -629,26 +656,38 @@ font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
 | `space.4` | 16px | Default component gap |
 | `space.6` | 24px | Section gap |
 | `space.8` | 32px | Page group gap |
-| `radius.sm` | 4px | Inputs, tags |
-| `radius.md` | 8px | Cards, panels, dialogs |
+| `radius.sm` | 12px | Inputs, tags |
+| `radius.md` | 20px | Intermediate surfaces |
+| `radius.lg` | 24px | Cards, panels |
+| `radius.pill` | 999px | Icon buttons, chips |
 
 ### Core Components
 
 | Component | Atomic Level | Purpose | Required States |
 | --- | --- | --- | --- |
 | Button | Atom | Primary, secondary, ghost, danger actions | default, hover, focus, disabled, loading |
+| IconButton | Atom | Icon-only edit/delete/open/overflow with `aria-label` | default, hover, focus, disabled |
 | Input | Atom | Text and decimal entry | default, focus, invalid, disabled |
-| Select or simple text input for state | Atom | State input if story chooses constrained options later | same as Input; do not invent state catalog |
+| Select | Atom | UF and other constrained options | same as Input |
 | FormField | Molecule | Label, input, helper, error | valid, invalid, required |
-| MetricCard | Molecule | Dashboard number and label | loading, loaded |
+| Breadcrumbs | Molecule | Contextual trail with brand links | current page |
+| ActionMenu | Molecule | Overflow (`⋮`) menu for harvest actions | open, closed, keyboard dismiss |
+| CityCombobox | Molecule | IBGE-backed city suggestions | loading, empty UF, error fallback, open list |
+| MetricCard | Molecule | Dashboard number and label | loading, loaded, optional gradient |
 | EmptyState | Molecule | Empty collections and charts | with single relevant action where applicable |
 | ErrorMessage | Molecule | Contextual API/form errors | inline, page, section |
+| NotificationToast | Molecule | Form-level error/success feedback | error, status |
 | PieChartPanel | Organism | Chart plus textual values | loading, empty, error, loaded |
+| DetailHeroHeader / producer cover | Organism | Brand cover + identity for producer/farm detail | loaded |
 | ProducerTable/List | Organism | Responsive producers overview | loading, empty, loaded, error |
 | ProducerForm | Organism | Create/edit producer | dirty, submitting, validation, API error |
-| FarmForm | Organism | Create/edit farm | area feedback, submitting, validation, API error |
-| HarvestList | Organism | Harvests and nested crops | empty harvests, empty crops, loaded |
-| CropEditor | Organism or feature component | Add/remove crops in harvest context | submitting, duplicate conflict |
+| FarmForm | Organism | Create/edit farm | UF/city assist, live area feedback, submitting, validation, API error |
+| FarmAreaSummary | Feature component | Farm detail area cards + usage bar | loaded, remaining > 0 |
+| HarvestList / FarmHarvestsSection | Organism | Harvests and nested crops | empty harvests, empty crops, loaded |
+| HarvestCard | Feature component | Compact harvest read/edit modes | read, editing, menu open |
+| CropChip | Feature component | Crop tag; optional remove in edit mode | read, removable |
+| CropEditor | Feature component | Chips + edit-mode add/remove | read, editing, removing |
+| AddCropDialog | Feature component | Modal crop association | open, submitting, duplicate conflict |
 | ConfirmDialog | Organism | Destructive confirmation | open, submitting, error |
 
 ## Destructive Actions
@@ -673,7 +712,7 @@ Required frontend test coverage by story should include:
 - Producer list loading, empty, and populated states.
 - Producer create/edit form required fields, invalid document shape, `400 INVALID_DOCUMENT`, and `409 DOCUMENT_ALREADY_EXISTS`.
 - Producer delete confirmation: cancel does not call mutation; confirm calls mutation and navigates/updates.
-- Farm form required fields, invalid decimal strings, area sum feedback, and backend `INVALID_FARM_AREAS`.
+- Farm form required fields, invalid decimal strings, area sum feedback / assist, backend `INVALID_FARM_AREAS`, UF before city, IBGE mock in tests.
 - Producer detail empty farms and populated farms.
 - Farm detail empty harvests, harvests with empty crops, and harvests with multiple crops.
 - Harvest duplicate label conflict if exposed by API.
@@ -696,19 +735,22 @@ Testing rules:
 | Dashboard and Producers are the only primary nav items | UX decision | Keeps navigation simple and aligns with contextual resource hierarchy. |
 | Farms are managed from producer detail | UX decision | Makes ownership clear and avoids a global farm index not required by README. |
 | Harvests and crops are managed inside farm detail | UX decision | Keeps the farm/safra/cultura relationship visible and avoids extra screens. |
-| Crop association is inline, not a catalog CRUD | Architecture-aligned decision | `Crop` is an internal reusable catalog, not a user-facing resource. |
+| Crop association is modal + edit-mode remove, not permanent inline | Post-MVP UX decision (ADR-003) | Clearer hierarchy; prevents accidental crop removal in read mode. |
 | Producer and farm forms are pages | UX decision | They contain enough fields and validation states to benefit from full-page focus. |
 | Harvest form can be inline/dialog | UX decision | It is a short contextual label form; a full page would be unnecessary. |
 | Charts include textual lists | Accessibility decision | Values remain understandable without color or chart interpretation. |
 | No filters/search initially | Scope decision | README/PRD do not require filters; pagination exists only where architecture defines it. |
-| No independent state catalog | Scope decision | README does not require UF validation or geographic normalization. |
+| UF select + IBGE city assist on farm form | Post-MVP UX decision (ADR-001) | Improves consistency without changing API contract; free-text city fallback remains. |
+| Icon actions and producer cover header | Post-MVP UX decision (ADR-002) | Compact actions and stronger brand presence on detail screens. |
+| Farm area summary + live allocation UX | Post-MVP UX decision (ADR-003) | Display-only usage/remaining; live invalid state disables save. |
 | Minimal design tokens only | Design system decision | Enough consistency for implementation without creating a large component library. |
 
 ## Ambiguities and Assumptions
 
 | Ambiguity | Assumption for UX | Source |
 | --- | --- | --- |
-| State format not defined | Use a required text field; normalize/display backend value; no UF dropdown unless future story decides. | README/PRD ambiguity resolved architecturally as free text. |
+| State format not defined | UI uses required UF select (27 codes); API stores the selected sigla as text. | ADR-001 |
+| City catalog not defined | UI suggests IBGE municipalities by UF; manual entry allowed. | ADR-001 |
 | Crop distribution unit not defined | UI labels chart as crop occurrences, matching architecture. | Architecture decision. |
 | Delete semantics not defined in README | UI communicates destructive aggregate delete approved by architecture/data gate. | Architecture + data gate. |
 | Producer post-create destination not mandated | Prefer navigating to producer detail so the user can add farms. | UX flow decision. |
@@ -723,9 +765,9 @@ Testing rules:
 | CPF/CNPJ validation | CPF/CNPJ field feedback, backend error mapping, duplicate conflict state. |
 | Producer with zero or more farms | Producer detail farms section with empty and populated states. |
 | Farm fields | Farm form and farm detail summary. |
-| Area rule | Farm form decimal validation, area group feedback, backend `INVALID_FARM_AREAS` display. |
-| Harvest registration | Farm detail harvest section and contextual harvest form. |
-| Multiple crops by farm/harvest | Crop editor inside each harvest. |
+| Area rule | Farm form live decimal validation, disabled save when exceeded, farm detail usage summary, backend `INVALID_FARM_AREAS` display. |
+| Harvest registration | Farm detail harvest section, overflow menu, contextual harvest form dialog. |
+| Multiple crops by farm/harvest | Read-only chips; add via modal; remove only in harvest edit mode. |
 | Dashboard total farms | Metric card. |
 | Dashboard total hectares | Metric card. |
 | Dashboard by state | PieChartPanel with textual state list. |
@@ -742,7 +784,9 @@ Testing rules:
 Frontend UX is ready for SM/PO story creation with these constraints:
 
 - Do not create frontend stories that require backend/API contract changes unless coordinated with Architect/PO.
-- Do not add authentication, filters, import/export, maps, geographic catalog, audit history, or new dashboard metrics.
+- Do not add authentication, filters, import/export, maps, server-side geographic catalogs, audit history, or new dashboard metrics.
+- Client-side UF select and IBGE city suggestions (ADR-001) are allowed as UX assist without changing the API contract.
+- Farm detail hierarchy refinements (ADR-003) are presentation/interaction only; do not move area authority to the client.
 - Preserve API authority for document, area, duplicate, and persistence conflict rules.
 - Keep Atomic Design pragmatic and local to reusable components.
 - Validate each story with observable loading, empty, error, and success states where applicable.
@@ -751,4 +795,4 @@ Recommended next agent: `@sm` or `@po` to create epics and stories. Use `@dev` o
 
 ---
 
-_Last Updated: 2026-09-10 | AIOS UX Design Expert_
+_Last Updated: 2026-09-12 | AIOS UX Design Expert + delivery polish (v1.2 farm detail hierarchy)_

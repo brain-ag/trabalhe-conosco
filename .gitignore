@@ -55,3 +55,13 @@ AGENTS.md
 
 # AIOS GitHub agents
 .github/agents/
+
+# Local AIOS / development workflow
+docs/planning/
+docs/qa/
+docs/brief.md
+docs/requirements/brain-agriculture-v2-analysis.md
+docs/stories/index.md
+docs/stories/story-draft-validation.md
+# ADRs are delivery artifacts (linked from README) — tracked intentionally
+docs/architecture/diagrams/

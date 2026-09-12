@@ -8,7 +8,10 @@ const workspaceRoot = path.resolve(appDir, '../..');
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, workspaceRoot, '');
-  const apiBaseUrl = env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
+  // Same-origin relative base + proxy avoids CORS when Vite is opened via
+  // Network/WSL IP (e.g. http://172.x.x.x:5173) instead of localhost.
+  const apiBaseUrl = env.VITE_API_BASE_URL ?? '/api/v1';
+  const apiProxyTarget = env.API_PROXY_TARGET ?? 'http://127.0.0.1:3000';
 
   return {
     envDir: workspaceRoot,
@@ -22,7 +25,13 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       host: '0.0.0.0',
-      port: 5173
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true
+        }
+      }
     }
   };
 });

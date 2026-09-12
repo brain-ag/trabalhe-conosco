@@ -21,6 +21,9 @@
     "dev": "npm run dev --workspaces --if-present",
     "dev:api": "npm run dev --workspace @agro-brain/api",
     "dev:web": "npm run dev --workspace @agro-brain/web",
+    "docker:up": "docker compose up --build",
+    "docker:up:detach": "docker compose up --build -d",
+    "docker:down": "docker compose down",
     "build": "npm run prisma:generate && npm run build --workspaces --if-present",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -31,6 +34,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:migrate:status": "prisma migrate status",
+    "prisma:seed": "node apps/api/prisma/seed.mjs",
     "prisma:version": "prisma --version"
   },
   "dependencies": {
@@ -47,7 +51,7 @@
     "jest": "30.5.1",
     "prisma": "7.10.0",
     "ts-jest": "29.4.12",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "typescript-eslint": "8.70.0"
   }
 }

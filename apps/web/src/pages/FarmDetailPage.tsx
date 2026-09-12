@@ -2,13 +2,24 @@ import { css, useTheme } from '@emotion/react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
+import {
+  DeleteIcon,
+  EditIcon,
+  IconButton
+} from '../components/atoms/IconButton';
+import { Breadcrumbs } from '../components/molecules/Breadcrumbs';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
 import { LoadingState } from '../components/molecules/LoadingState';
 import { ConfirmDialog } from '../components/organisms/ConfirmDialog';
 import {
+  DetailHeroHeader,
+  entityInitials
+} from '../components/organisms/DetailHeroHeader';
+import {
   useDeleteFarmMutation,
   useGetFarmQuery
 } from '../features/farms/api';
+import { FarmAreaSummary } from '../features/farms/FarmAreaSummary';
 import { FarmHarvestsSection } from '../features/harvests/FarmHarvestsSection';
 import { useGetProducerQuery } from '../features/producers/api';
 import {
@@ -109,154 +120,64 @@ export function FarmDetailPage() {
           gap: theme.space[3]
         })}
       >
-        <nav aria-label="Trilha de navegação">
-          <Link to="/producers">Produtores</Link>
-          <span aria-hidden="true"> / </span>
-          <Link to={producerLink}>{producerName}</Link>
-          <span aria-hidden="true"> / </span>
-          <span>{farm.name}</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: 'Produtores', to: '/producers' },
+            { label: producerName, to: producerLink },
+            { label: farm.name }
+          ]}
+        />
 
         {flash !== null ? <SuccessFlash message={flash} /> : null}
 
-        <div
-          css={css({
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: theme.space[3]
-          })}
-        >
-          <div>
-            <h1
-              id="farm-detail-title"
-              css={css({
-                margin: 0,
-                fontSize: theme.typography.h1.fontSize,
-                fontWeight: theme.typography.h1.fontWeight,
-                lineHeight: theme.typography.h1.lineHeight
-              })}
-            >
-              {farm.name}
-            </h1>
-            <p
-              css={css({
-                margin: `${theme.space[2]} 0 0`,
-                color: theme.color.text.secondary
-              })}
-            >
-              {farm.city} / {farm.state}
-            </p>
-            <p
-              css={css({
-                margin: `${theme.space[1]} 0 0`,
-                color: theme.color.text.secondary
-              })}
-            >
-              Produtor:{' '}
-              <Link to={producerLink}>{producerName}</Link>
-            </p>
-          </div>
-          <div
-            css={css({
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: theme.space[2]
-            })}
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                void navigate(`/farms/${farm.id}/edit`);
-              }}
-            >
-              Editar
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => {
-                setDeleteError(null);
-                setConfirmOpen(true);
-              }}
-            >
-              Excluir
-            </Button>
-          </div>
-        </div>
+        <DetailHeroHeader
+          title={farm.name}
+          titleId="farm-detail-title"
+          initials={entityInitials(farm.name)}
+          meta={
+            <>
+              <p css={css({ margin: 0 })}>
+                {farm.city} / {farm.state}
+              </p>
+              <p css={css({ margin: `${theme.space[1]} 0 0` })}>
+                Produtor:{' '}
+                <Link to={producerLink}>{producerName}</Link>
+              </p>
+            </>
+          }
+          actions={
+            <>
+              <IconButton
+                type="button"
+                variant="secondary"
+                aria-label="Editar"
+                onClick={() => {
+                  void navigate(`/farms/${farm.id}/edit`);
+                }}
+              >
+                <EditIcon />
+              </IconButton>
+              <IconButton
+                type="button"
+                variant="danger"
+                aria-label="Excluir"
+                onClick={() => {
+                  setDeleteError(null);
+                  setConfirmOpen(true);
+                }}
+              >
+                <DeleteIcon />
+              </IconButton>
+            </>
+          }
+        />
       </div>
 
-      <section
-        aria-labelledby="farm-areas-title"
-        css={css({
-          display: 'flex',
-          flexDirection: 'column',
-          gap: theme.space[2]
-        })}
-      >
-        <h2
-          id="farm-areas-title"
-          css={css({
-            margin: 0,
-            fontSize: theme.typography.h2.fontSize,
-            fontWeight: theme.typography.h2.fontWeight,
-            lineHeight: theme.typography.h2.lineHeight
-          })}
-        >
-          Áreas (ha)
-        </h2>
-        <dl
-          css={css({
-            margin: 0,
-            display: 'grid',
-            gap: theme.space[2],
-            gridTemplateColumns: '1fr',
-            '@media (min-width: 640px)': {
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))'
-            }
-          })}
-        >
-          <div>
-            <dt
-              css={css({
-                color: theme.color.text.secondary,
-                fontSize: theme.typography.small.fontSize
-              })}
-            >
-              Total
-            </dt>
-            <dd css={css({ margin: 0, fontWeight: 600 })}>{farm.totalArea}</dd>
-          </div>
-          <div>
-            <dt
-              css={css({
-                color: theme.color.text.secondary,
-                fontSize: theme.typography.small.fontSize
-              })}
-            >
-              Agricultável
-            </dt>
-            <dd css={css({ margin: 0, fontWeight: 600 })}>
-              {farm.agriculturalArea}
-            </dd>
-          </div>
-          <div>
-            <dt
-              css={css({
-                color: theme.color.text.secondary,
-                fontSize: theme.typography.small.fontSize
-              })}
-            >
-              Vegetação
-            </dt>
-            <dd css={css({ margin: 0, fontWeight: 600 })}>
-              {farm.vegetationArea}
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <FarmAreaSummary
+        totalArea={farm.totalArea}
+        agriculturalArea={farm.agriculturalArea}
+        vegetationArea={farm.vegetationArea}
+      />
 
       <FarmHarvestsSection farmId={farm.id} />
 

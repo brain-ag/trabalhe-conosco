@@ -6,6 +6,7 @@ This folder owns the Brain Agriculture v2 persistence schema for Story 1.2.
 
 - `schema.prisma` — Prisma models for `Producer`, `Farm`, `Harvest`, `Crop`, and `HarvestCrop`
 - `migrations/` — versioned Prisma Migrate SQL, including minimal custom `CHECK` constraints and `NUMERIC` without typmod
+- `seed.mjs` — optional demonstrative seed for local dashboard exploration
 
 ## Custom SQL in migrations
 
@@ -35,7 +36,10 @@ docker compose up -d postgres
 cp .env.example .env   # if needed
 npm run prisma:generate
 npm run prisma:migrate:deploy
+npm run prisma:seed
 npm run test:persistence
 ```
+
+`npm run prisma:seed` is idempotent (skips if demo producers already exist). Use `SEED_FORCE=1` to truncate domain tables and reseed.
 
 Use a dedicated `SHADOW_DATABASE_URL` for `prisma migrate dev`. Never point the shadow database at the application database.

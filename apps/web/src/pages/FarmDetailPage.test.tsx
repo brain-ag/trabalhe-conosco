@@ -20,6 +20,7 @@ describe('FarmDetailPage harvests', () => {
   });
 
   function mockFarmPage(options?: {
+    farm?: ReturnType<typeof buildFarm>;
     harvests?: HarvestResponse[];
     onMutation?: (
       method: string,
@@ -28,7 +29,7 @@ describe('FarmDetailPage harvests', () => {
     ) => Promise<Response> | null;
   }) {
     const producer = buildProducer();
-    const farm = buildFarm();
+    const farm = options?.farm ?? buildFarm();
     let harvests: HarvestResponse[] = options?.harvests ?? [];
 
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -155,6 +156,24 @@ describe('FarmDetailPage harvests', () => {
     return { producer, farm };
   }
 
+  async function openHarvestMenu(
+    user: ReturnType<typeof userEvent.setup>,
+    displayLabel: string
+  ) {
+    const harvestHeading = await screen.findByRole('heading', {
+      name: displayLabel
+    });
+    const card = harvestHeading.closest('article');
+    if (card === null) {
+      throw new Error('Expected harvest article');
+    }
+    const harvestCard = within(card);
+    await user.click(
+      harvestCard.getByRole('button', { name: `Ações da safra ${displayLabel}` })
+    );
+    return harvestCard;
+  }
+
   it('shows empty harvest state with create CTA', async () => {
     const { farm } = mockFarmPage({ harvests: [] });
     renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
@@ -166,11 +185,28 @@ describe('FarmDetailPage harvests', () => {
       await screen.findByRole('heading', { name: 'Nenhuma safra cadastrada' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Adicionar safra' })
+      screen.getByRole('button', { name: '+ Nova safra' })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: 'Gestão de safras em breve' })
-    ).not.toBeInTheDocument();
+  });
+
+  it('renders area summary with remaining area when unused', async () => {
+    const farm = buildFarm({
+      totalArea: '100.50',
+      agriculturalArea: '40.25',
+      vegetationArea: '40.25'
+    });
+    mockFarmPage({ farm, harvests: [] });
+    renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
+
+    expect(await screen.findByRole('heading', { name: 'Áreas' })).toBeInTheDocument();
+    expect(screen.getByText('Área total')).toBeInTheDocument();
+    expect(screen.getByText('100,50 ha')).toBeInTheDocument();
+    expect(screen.getByText('Agricultável')).toBeInTheDocument();
+    expect(screen.getAllByText('40,25 ha')).toHaveLength(2);
+    expect(screen.getByText('Não classificado')).toBeInTheDocument();
+    expect(screen.getByText('20 ha')).toBeInTheDocument();
+    expect(screen.getByText(/Uso registrado:/i)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: /uso da área/i })).toBeInTheDocument();
   });
 
   it('shows harvest list error with retry', async () => {
@@ -216,7 +252,7 @@ describe('FarmDetailPage harvests', () => {
     renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
 
     await user.click(
-      await screen.findByRole('button', { name: 'Adicionar safra' })
+      await screen.findByRole('button', { name: '+ Nova safra' })
     );
 
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar safra' });
@@ -227,8 +263,9 @@ describe('FarmDetailPage harvests', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Safra 2022' })
+      await screen.findByRole('heading', { name: '2022' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Safras (1)' })).toBeInTheDocument();
   });
 
   it('shows harvest label conflict from API 409', async () => {
@@ -251,7 +288,7 @@ describe('FarmDetailPage harvests', () => {
     renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
 
     await user.click(
-      await screen.findByRole('button', { name: 'Adicionar safra' })
+      await screen.findByRole('button', { name: '+ Nova safra' })
     );
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar safra' });
     await user.type(
@@ -267,7 +304,7 @@ describe('FarmDetailPage harvests', () => {
     ).not.toHaveLength(0);
   });
 
-  it('edits and deletes a harvest', async () => {
+  it('edits and deletes a harvest from the actions menu', async () => {
     const harvest = buildHarvest({
       label: 'Safra 2021',
       crops: [buildCrop({ name: 'Soja' })]
@@ -276,19 +313,22 @@ describe('FarmDetailPage harvests', () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
 
-    const harvestHeading = await screen.findByRole('heading', {
-      name: 'Safra 2021'
-    });
-    expect(harvestHeading).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '2021' })).toBeInTheDocument();
     expect(screen.getByText('Soja')).toBeInTheDocument();
+    expect(screen.getByText('1 cultura')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /remover soja/i })
+    ).not.toBeInTheDocument();
 
-    const card = harvestHeading.closest('article');
-    if (card === null) {
-      throw new Error('Expected harvest article');
-    }
-    const harvestCard = within(card);
+    const harvestCard = await openHarvestMenu(user, '2021');
+    await user.click(screen.getByRole('menuitem', { name: 'Editar safra' }));
 
-    await user.click(harvestCard.getByRole('button', { name: 'Editar' }));
+    expect(harvestCard.getByText('Editando')).toBeInTheDocument();
+    expect(
+      harvestCard.getByRole('button', { name: /remover soja/i })
+    ).toBeInTheDocument();
+
+    await user.click(harvestCard.getByRole('button', { name: 'Alterar rótulo' }));
     const editDialog = await screen.findByRole('dialog', { name: 'Editar safra' });
     const labelInput = within(editDialog).getByLabelText(/rótulo da safra/i);
     await user.clear(labelInput);
@@ -296,18 +336,21 @@ describe('FarmDetailPage harvests', () => {
     await user.click(within(editDialog).getByRole('button', { name: 'Salvar' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Safra 2021/22' })
+      await screen.findByRole('heading', { name: '2021/22' })
     ).toBeInTheDocument();
 
-    const updatedHeading = screen.getByRole('heading', { name: 'Safra 2021/22' });
-    const updatedCard = updatedHeading.closest('article');
-    if (updatedCard === null) {
+    const updatedHeading = screen.getByRole('heading', { name: '2021/22' });
+    const updatedCardEl = updatedHeading.closest('article');
+    if (updatedCardEl === null) {
       throw new Error('Expected updated harvest article');
     }
+    const updatedCard = within(updatedCardEl);
 
+    await user.click(updatedCard.getByRole('button', { name: 'Concluir' }));
     await user.click(
-      within(updatedCard).getByRole('button', { name: 'Excluir' })
+      updatedCard.getByRole('button', { name: 'Ações da safra 2021/22' })
     );
+    await user.click(screen.getByRole('menuitem', { name: 'Excluir safra' }));
     const deleteDialog = screen.getByRole('dialog', { name: 'Excluir safra' });
     await user.click(
       within(deleteDialog).getByRole('button', { name: 'Excluir' })
@@ -315,7 +358,7 @@ describe('FarmDetailPage harvests', () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByRole('heading', { name: 'Safra 2021/22' })
+        screen.queryByRole('heading', { name: '2021/22' })
       ).not.toBeInTheDocument();
     });
     expect(
@@ -323,7 +366,7 @@ describe('FarmDetailPage harvests', () => {
     ).toBeInTheDocument();
   });
 
-  it('associates a crop and shows duplicate 409 feedback', async () => {
+  it('associates a crop via modal and shows duplicate 409 feedback', async () => {
     const harvest = buildHarvest({
       crops: [buildCrop({ name: 'Soja' })]
     });
@@ -345,21 +388,30 @@ describe('FarmDetailPage harvests', () => {
     renderWithProviders(<AppRoutes />, { route: `/farms/${farm.id}` });
 
     expect(await screen.findByText('Soja')).toBeInTheDocument();
-
-    const cropInput = screen.getByLabelText(/adicionar cultura/i);
-    await user.type(cropInput, 'Soja');
     expect(
-      screen.getByText(/já aparece nesta safra/i)
+      screen.queryByLabelText(/adicionar cultura/i)
+    ).not.toBeInTheDocument();
+
+    await openHarvestMenu(user, '2021');
+    await user.click(screen.getByRole('menuitem', { name: 'Adicionar cultura' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar cultura' });
+    expect(within(dialog).getByText('2021')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/cultura/i), 'Soja');
+    expect(
+      within(dialog).getByText(/já aparece nesta safra/i)
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     expect(
-      await screen.findAllByText('Esta cultura já está associada a esta safra.')
+      await within(dialog).findAllByText(
+        'Esta cultura já está associada a esta safra.'
+      )
     ).not.toHaveLength(0);
   });
 
-  it('associates and removes a crop association', async () => {
+  it('associates and removes a crop only while editing', async () => {
     const harvest = buildHarvest({ crops: [] });
     const { farm } = mockFarmPage({ harvests: [harvest] });
     const user = userEvent.setup();
@@ -369,13 +421,20 @@ describe('FarmDetailPage harvests', () => {
       await screen.findByText(/nenhuma cultura associada/i)
     ).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/adicionar cultura/i), 'Milho');
-    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    const harvestCard = await openHarvestMenu(user, '2021');
+    await user.click(screen.getByRole('menuitem', { name: 'Editar safra' }));
+    await user.click(
+      harvestCard.getByRole('button', { name: '+ Adicionar cultura' })
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar cultura' });
+    await user.type(within(dialog).getByLabelText(/cultura/i), 'Milho');
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     expect(await screen.findByText('Milho')).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', {
+      harvestCard.getByRole('button', {
         name: 'Remover Milho de Safra 2021'
       })
     );

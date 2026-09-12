@@ -15,6 +15,58 @@ import { RequestLoggingInterceptor } from './platform/logging/request-logging.in
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 
+const DEFAULT_CORS_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+] as const;
+
+/** Vite Network / WSL / LAN host on the default Vite port (not a wildcard *). */
+const LOCAL_VITE_NETWORK_ORIGIN =
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|(?:10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}):5173$/;
+
+/**
+ * Parses `CORS_ORIGIN` as a comma-separated allow-list.
+ * Empty / unset → local Vite defaults (localhost + 127.0.0.1).
+ */
+export function resolveCorsOrigins(
+  raw: string | undefined = process.env.CORS_ORIGIN
+): string[] {
+  const parsed = (raw ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+
+  if (parsed.length === 0) {
+    return [...DEFAULT_CORS_ORIGINS];
+  }
+
+  return parsed;
+}
+
+/**
+ * Allow configured origins, plus (non-production) Vite Network URLs on :5173
+ * so WSL/LAN access does not look like a 200 API success that the browser blocks.
+ */
+export function isCorsOriginAllowed(
+  origin: string | undefined,
+  configured: string[] = resolveCorsOrigins(process.env.CORS_ORIGIN),
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): boolean {
+  if (origin === undefined || origin.length === 0) {
+    return true;
+  }
+
+  if (configured.includes(origin)) {
+    return true;
+  }
+
+  if (nodeEnv === 'production') {
+    return false;
+  }
+
+  return LOCAL_VITE_NETWORK_ORIGIN.test(origin);
+}
+
 export interface CreateAppOptions {
   enableSwaggerUi?: boolean;
 }
@@ -42,9 +94,13 @@ export async function createApp(
     { bufferLogs: true }
   );
 
-  // Local FE (Vite :5173) requires an explicit origin; wildcard is not the project default.
+  // Local FE (Vite :5173) requires explicit origins; wildcard is not the project default.
+  // Also reflect private-network Vite Origins in non-production (WSL Network URL).
+  const corsOrigins = resolveCorsOrigins(process.env.CORS_ORIGIN);
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+    origin: (origin, callback) => {
+      callback(null, isCorsOriginAllowed(origin, corsOrigins));
+    },
     exposedHeaders: ['x-request-id', 'Location']
   });
 

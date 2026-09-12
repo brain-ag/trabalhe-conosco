@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppRoutes } from '../app/router';
-import { AREA_ALLOCATION_MESSAGE } from '../features/farms/schema';
+import { clearMunicipalityCache } from '../features/farms/ibge-cities';
 import {
   AREA_ALLOCATION_API_MESSAGE
 } from '../services/error-mapper';
@@ -14,8 +14,17 @@ import {
 import { renderWithProviders } from '../test/render';
 import { requestUrl, requestMethod } from '../test/request-url';
 
+function ibgeMunicipalitiesResponse(names: string[] = ['Uberaba', 'Ribeirão Preto']) {
+  return jsonResponse(names.map((nome, index) => ({ id: index + 1, nome })));
+}
+
+function isIbgeMunicipalitiesUrl(url: string): boolean {
+  return url.includes('servicodados.ibge.gov.br') && url.includes('/municipios');
+}
+
 describe('FarmFormPage', () => {
   afterEach(() => {
+    clearMunicipalityCache();
     jest.restoreAllMocks();
   });
 
@@ -23,6 +32,9 @@ describe('FarmFormPage', () => {
     const producer = buildProducer();
     jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = requestUrl(input);
+      if (isIbgeMunicipalitiesUrl(url)) {
+        return ibgeMunicipalitiesResponse();
+      }
       if (url.includes(`/producers/${producer.id}`)) {
         return jsonResponse(producer);
       }
@@ -37,17 +49,29 @@ describe('FarmFormPage', () => {
     expect(await screen.findByRole('heading', { name: 'Nova fazenda' })).toBeInTheDocument();
 
     await user.type(await screen.findByLabelText(/nome/i), 'Nova Fazenda');
-    await user.type(screen.getByLabelText(/cidade/i), 'Uberaba');
-    await user.type(screen.getByLabelText(/estado/i), 'MG');
+    await user.selectOptions(screen.getByLabelText(/estado/i), 'MG');
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /cidade/i })).not.toBeDisabled();
+    });
+    await user.type(screen.getByRole('combobox', { name: /cidade/i }), 'Uberaba');
+    await user.keyboard('{Escape}');
     await user.type(screen.getByLabelText(/área total/i), '10');
     await user.type(screen.getByLabelText(/área agricultável/i), '6');
-    await user.type(screen.getByLabelText(/área de vegetação/i), '5');
-    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    const vegetationInput = screen.getByLabelText(/área de vegetação/i);
+    await user.tab();
+    await waitFor(() => {
+      expect(vegetationInput).toHaveValue('4');
+    });
+    await user.clear(vegetationInput);
+    await user.type(vegetationInput, '5');
 
-    expect(await screen.findAllByText(AREA_ALLOCATION_MESSAGE)).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText('As áreas excedem a área total em 1 ha.')
+    ).not.toHaveLength(0);
     expect(
       screen.getByRole('heading', { name: 'Alocação de áreas inválida' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
 
   it('creates a farm and navigates to farm detail', async () => {
@@ -57,6 +81,10 @@ describe('FarmFormPage', () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
       const method = requestMethod(input, init);
+
+      if (isIbgeMunicipalitiesUrl(url)) {
+        return ibgeMunicipalitiesResponse(['Uberaba', 'Uberlândia']);
+      }
 
       if (method === 'POST' && url.includes(`/producers/${producer.id}/farms`)) {
         return jsonResponse(created, 201);
@@ -85,11 +113,22 @@ describe('FarmFormPage', () => {
     expect(await screen.findByRole('heading', { name: 'Nova fazenda' })).toBeInTheDocument();
 
     await user.type(await screen.findByLabelText(/nome/i), 'Nova Fazenda');
-    await user.type(screen.getByLabelText(/cidade/i), 'Uberaba');
-    await user.type(screen.getByLabelText(/estado/i), 'MG');
+    await user.selectOptions(screen.getByLabelText(/estado/i), 'MG');
+    const cityInput = screen.getByRole('combobox', { name: /cidade/i });
+    await waitFor(() => {
+      expect(cityInput).not.toBeDisabled();
+    });
+    await user.type(cityInput, 'Uber');
+    await user.click(await screen.findByRole('option', { name: 'Uberaba' }));
     await user.type(screen.getByLabelText(/área total/i), '100.50');
     await user.type(screen.getByLabelText(/área agricultável/i), '60.25');
-    await user.type(screen.getByLabelText(/área de vegetação/i), '40.25');
+    // Terceiro campo é preenchido pelo autocomplete no blur (100.50 - 60.25).
+    await user.tab();
+    const vegetationInput = await screen.findByLabelText(/área de vegetação/i);
+    await waitFor(() => {
+      expect(vegetationInput).toHaveValue('40.25');
+    });
+    expect(screen.queryByText('Calculando…')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(
@@ -100,7 +139,7 @@ describe('FarmFormPage', () => {
       await screen.findByRole('heading', { name: 'Nenhuma safra cadastrada' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Adicionar safra' })
+      screen.getByRole('button', { name: '+ Nova safra' })
     ).toBeInTheDocument();
   });
 
@@ -109,6 +148,10 @@ describe('FarmFormPage', () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
       const method = requestMethod(input, init);
+
+      if (isIbgeMunicipalitiesUrl(url)) {
+        return ibgeMunicipalitiesResponse();
+      }
 
       if (method === 'POST') {
         return apiErrorResponse(
@@ -142,11 +185,21 @@ describe('FarmFormPage', () => {
     expect(await screen.findByRole('heading', { name: 'Nova fazenda' })).toBeInTheDocument();
 
     await user.type(await screen.findByLabelText(/nome/i), 'Nova Fazenda');
-    await user.type(screen.getByLabelText(/cidade/i), 'Uberaba');
-    await user.type(screen.getByLabelText(/estado/i), 'MG');
+    await user.selectOptions(screen.getByLabelText(/estado/i), 'MG');
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /cidade/i })).not.toBeDisabled();
+    });
+    await user.type(screen.getByRole('combobox', { name: /cidade/i }), 'Uberaba');
+    await user.keyboard('{Escape}');
     await user.type(screen.getByLabelText(/área total/i), '100');
     await user.type(screen.getByLabelText(/área agricultável/i), '40');
-    await user.type(screen.getByLabelText(/área de vegetação/i), '40');
+    const vegetationInput = screen.getByLabelText(/área de vegetação/i);
+    await user.tab();
+    await waitFor(() => {
+      expect(vegetationInput).toHaveValue('60');
+    });
+    await user.clear(vegetationInput);
+    await user.type(vegetationInput, '40');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(await screen.findAllByText(AREA_ALLOCATION_API_MESSAGE)).not.toHaveLength(0);
@@ -161,6 +214,10 @@ describe('FarmFormPage', () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
       const method = requestMethod(input, init);
+
+      if (isIbgeMunicipalitiesUrl(url)) {
+        return ibgeMunicipalitiesResponse(['Ribeirão Preto', 'Campinas']);
+      }
 
       if (method === 'PATCH' && url.includes(`/farms/${existing.id}`)) {
         current = updated;
@@ -188,6 +245,11 @@ describe('FarmFormPage', () => {
     });
 
     expect(await screen.findByDisplayValue('Fazenda Antiga')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /cidade/i })).toHaveValue(
+        'Ribeirão Preto'
+      );
+    });
     await user.clear(screen.getByLabelText(/nome/i));
     await user.type(screen.getByLabelText(/nome/i), 'Fazenda Nova');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));

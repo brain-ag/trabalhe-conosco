@@ -22,6 +22,8 @@ O projeto sera tratado como teste tecnico fullstack. O produto deve ser simples,
 | Date | Version | Description | Author |
 | --- | --- | --- | --- |
 | 2026-09-09 | 0.1 | PRD inicial criado a partir do README e artefatos de Analyst | Morgan |
+| 2026-09-12 | 0.2 | DEC-004/005/014 resolvidos na UI; orientação geográfica e polish documentados | Delivery |
+| 2026-09-12 | 0.3 | DEC-015: hierarquia UX no detalhe da fazenda (ADR-003) | Delivery |
 
 ## Product Vision
 
@@ -234,20 +236,21 @@ O dashboard deve lidar com base vazia sem erro visual ou tecnico. O README nao e
 
 ## Ambiguities and Pending Decisions
 
-- DEC-001: Definir se CPF/CNPJ deve ser unico por produtor. Proposta: sim, por identidade cadastral; origem: decisao proposta, nao README explicito.
-- DEC-002: Definir se produtor pode ter exatamente um documento ou se CPF e CNPJ poderiam coexistir. Proposta: exatamente um documento; origem: decisao proposta.
-- DEC-003: Definir se CPF/CNPJ sera armazenado/aceito com ou sem pontuacao. Origem: ambiguidade do README.
-- DEC-004: Definir se estado usa UF, nome completo ou ambos. Origem: ambiguidade do README.
-- DEC-005: Definir se cidade/estado sao campos livres ou normalizados. Origem: ambiguidade do README.
-- DEC-006: Definir precisao decimal das areas. Origem: ambiguidade do README.
-- DEC-007: Definir se area total deve ser maior que zero. Origem: ambiguidade do README.
-- DEC-008: Definir se uma safra vazia pode ser criada sem culturas. Origem: ambiguidade do README.
-- DEC-009: Definir se a mesma cultura pode repetir na mesma fazenda/safra. Origem: ambiguidade do README.
-- DEC-010: Definir se culturas sao catalogo fechado ou texto livre. Origem: ambiguidade do README.
-- DEC-011: Definir comportamento ao excluir produtor com propriedades, safras e culturas associadas. Origem: ambiguidade do README.
-- DEC-012: Definir necessidade de paginacao/ordenacao/filtros nas telas de listagem. Origem: ambiguidade do README.
-- DEC-013: Definir biblioteca de graficos no frontend. Origem: decisao tecnica posterior.
-- DEC-014: Definir padrao visual e responsividade minima. Origem: decisao UX posterior.
+- DEC-001: Definir se CPF/CNPJ deve ser unico por produtor. Proposta: sim, por identidade cadastral; origem: decisao proposta, nao README explicito. **Resolvido na arquitetura:** documento normalizado unico.
+- DEC-002: Definir se produtor pode ter exatamente um documento ou se CPF e CNPJ poderiam coexistir. Proposta: exatamente um documento. **Resolvido na arquitetura.**
+- DEC-003: Definir se CPF/CNPJ sera armazenado/aceito com ou sem pontuacao. **Resolvido na arquitetura:** API aceita digitos ou mascara; banco armazena digitos.
+- DEC-004: Definir se estado usa UF, nome completo ou ambos. **Resolvido (UI):** frontend usa select com 27 UFs; API/persistencia continuam `state` texto (sigla). Ver ADR-001.
+- DEC-005: Definir se cidade/estado sao campos livres ou normalizados. **Resolvido (camadas):** API/banco texto livre com trim; UI oferece UF + autocomplete IBGE (fallback manual). Ver ADR-001.
+- DEC-006: Definir precisao decimal das areas. Origem: ambiguidade do README. **Tratado:** strings decimais / NUMERIC no backend.
+- DEC-007: Definir se area total deve ser maior que zero. **Resolvido:** zero aceito; negativos rejeitados.
+- DEC-008: Definir se uma safra vazia pode ser criada sem culturas. **Resolvido:** sim.
+- DEC-009: Definir se a mesma cultura pode repetir na mesma fazenda/safra. **Resolvido:** nao na mesma safra.
+- DEC-010: Definir se culturas sao catalogo fechado ou texto livre. **Resolvido:** catalogo aberto sob demanda.
+- DEC-011: Definir comportamento ao excluir produtor com propriedades, safras e culturas associadas. **Resolvido:** exclusao destrutiva transacional.
+- DEC-012: Definir necessidade de paginacao/ordenacao/filtros nas telas de listagem. **Resolvido:** paginacao em produtores; sem filtros obrigatorios.
+- DEC-013: Definir biblioteca de graficos no frontend. **Resolvido:** Recharts.
+- DEC-014: Definir padrao visual e responsividade minima. **Resolvido (UX):** tokens `#185839` / `#5fbd92`, breadcrumbs, icones de acao, capa no detalhe do produtor, assistencia de areas; breakpoints mobile/tablet/desktop da front-end-spec. Ver ADR-002.
+- DEC-015: Definir hierarquia visual e interacao no detalhe da fazenda (areas vs safras vs culturas). **Resolvido (UX):** resumo de areas com uso/restante; safras compactas com menu; cultura via modal; remocao so em edicao. Ver ADR-003.
 
 ## Risks
 

@@ -1,5 +1,5 @@
 import { css, useTheme } from '@emotion/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '../../components/atoms/Button';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { ErrorMessage } from '../../components/molecules/ErrorMessage';
@@ -11,6 +11,7 @@ import {
   HarvestFormDialog,
   type HarvestFormMode
 } from './HarvestFormDialog';
+import { sortHarvestsNewestFirst } from './harvest-display';
 
 export interface FarmHarvestsSectionProps {
   farmId: string;
@@ -20,6 +21,11 @@ export function FarmHarvestsSection({ farmId }: FarmHarvestsSectionProps) {
   const theme = useTheme();
   const { data, isLoading, isError, refetch } = useListFarmHarvestsQuery(farmId);
   const [formMode, setFormMode] = useState<HarvestFormMode | null>(null);
+
+  const harvests = useMemo(
+    () => (data === undefined ? [] : sortHarvestsNewestFirst(data)),
+    [data]
+  );
 
   const openCreate = () => {
     setFormMode({ kind: 'create', farmId });
@@ -33,6 +39,11 @@ export function FarmHarvestsSection({ farmId }: FarmHarvestsSectionProps) {
       label: harvest.label
     });
   };
+
+  const sectionTitle =
+    !isLoading && !isError && data !== undefined
+      ? `Safras (${String(data.length)})`
+      : 'Safras';
 
   return (
     <section
@@ -61,11 +72,11 @@ export function FarmHarvestsSection({ farmId }: FarmHarvestsSectionProps) {
             lineHeight: theme.typography.h2.lineHeight
           })}
         >
-          Safras
+          {sectionTitle}
         </h2>
         {!isLoading && !isError && data !== undefined && data.length > 0 ? (
           <Button type="button" onClick={openCreate}>
-            Adicionar safra
+            + Nova safra
           </Button>
         ) : null}
       </div>
@@ -97,26 +108,26 @@ export function FarmHarvestsSection({ farmId }: FarmHarvestsSectionProps) {
           description="Cadastre a primeira safra desta fazenda e associe as culturas plantadas."
           action={
             <Button type="button" onClick={openCreate}>
-              Adicionar safra
+              + Nova safra
             </Button>
           }
         />
       ) : null}
 
-      {!isLoading && !isError && data !== undefined && data.length > 0 ? (
+      {!isLoading && !isError && harvests.length > 0 ? (
         <div
           css={css({
             display: 'flex',
             flexDirection: 'column',
-            gap: theme.space[4]
+            gap: theme.space[3]
           })}
         >
-          {data.map((harvest) => (
+          {harvests.map((harvest) => (
             <HarvestCard
               key={harvest.id}
               farmId={farmId}
               harvest={harvest}
-              onEdit={openEdit}
+              onEditLabel={openEdit}
             />
           ))}
         </div>

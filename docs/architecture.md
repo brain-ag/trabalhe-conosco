@@ -18,12 +18,13 @@ A especificação complementar de UX/frontend está em `docs/front-end-spec.md`.
 | --- | --- | --- | --- |
 | 2026-09-09 | 0.1 | Início do documento de arquitetura fullstack | Aria (Architect) |
 | 2026-09-09 | 1.0 | Arquitetura consolidada e validada pelo architect-checklist | Aria (Architect) |
+| 2026-09-11 | 1.1 | Compose fullstack (Postgres + API + web) como caminho principal; cloud continua bônus fora de escopo | Dex (Dev) |
 
 ## High Level Architecture
 
 ### Technical Summary
 
-O Brain Agriculture v2 será uma solução fullstack em monorepo, composta por uma SPA React e uma API REST NestJS conectada ao PostgreSQL por Prisma. O backend será um monólito modular: um único processo implantável organizado por módulos de domínio, preservando regras de negócio fora dos controllers e do transporte HTTP. Frontend e API permanecem componentes executáveis distintos. O frontend consumirá exclusivamente o contrato REST documentado por OpenAPI, usando Redux Toolkit apenas para estado remoto ou compartilhado que beneficie múltiplas telas. PostgreSQL executará persistência transacional e agregações do dashboard; não haverá cache, mensageria ou serviços distribuídos no escopo inicial. Docker Compose sobe o PostgreSQL local; API e web executam no host via scripts npm (`dev:api` / `dev:web`), conforme o `README.md`.
+O Brain Agriculture v2 será uma solução fullstack em monorepo, composta por uma SPA React e uma API REST NestJS conectada ao PostgreSQL por Prisma. O backend será um monólito modular: um único processo implantável organizado por módulos de domínio, preservando regras de negócio fora dos controllers e do transporte HTTP. Frontend e API permanecem componentes executáveis distintos. O frontend consumirá exclusivamente o contrato REST documentado por OpenAPI, usando Redux Toolkit apenas para estado remoto ou compartilhado que beneficie múltiplas telas. PostgreSQL executará persistência transacional e agregações do dashboard; não haverá cache, mensageria ou serviços distribuídos no escopo inicial. O caminho principal de execução é Docker Compose (PostgreSQL + API + web); desenvolvimento com hot reload no host via `dev:api` / `dev:web` permanece documentado no `README.md`.
 
 Em conformidade com a Constitution do AIOS, os incrementos de backend deverão estar operacionais e verificáveis por CLI — comandos do projeto, testes e chamadas HTTP reproduzíveis — antes da construção das telas correspondentes. Isso não cria um produto CLI adicional; define apenas a ordem e a forma de validação dos incrementos.
 
@@ -33,15 +34,15 @@ Foram consideradas três alternativas:
 
 | Alternativa | Vantagens | Desvantagens | Classificação |
 | --- | --- | --- | --- |
-| Docker Compose para PostgreSQL + API/web via npm no host | Reprodutível, alinhado ao README, baixo custo operacional e fácil avaliação | Não representa alta disponibilidade nem escala horizontal de produção | Recomendada e obrigatória para o escopo |
-| Containers em uma única VM (API/web/Postgres) | Atende um eventual bônus de publicação | Exige imagens, host, TLS, DNS, backup e operação não pedidos | Evolução futura opcional |
-| Frontend, API e PostgreSQL em serviços gerenciados separados | Facilita deploy e escalabilidade independente | Aumenta decisões, configuração e custo para um teste técnico | Evolução futura opcional |
+| Docker Compose fullstack (Postgres + API + web) | Reprodutível, atende “distribuir com Docker”, um comando para avaliar | Não é HA nem escala horizontal de produção | Recomendada e caminho principal |
+| Compose só Postgres + API/web via npm no host | Hot reload rápido no desenvolvimento | Exige Node 24 no host | Alternativa de desenvolvimento |
+| Frontend, API e PostgreSQL em serviços gerenciados / nuvem pública | Facilita acesso via internet (bônus) | TLS, DNS, segredos, custo e operação | Bônus fora do escopo atual |
 
-**Platform:** Docker Compose para o PostgreSQL local; API NestJS e web React rodam no host com Node 24 via npm. Empacotar API/web em containers permanece opcional (bônus/evolução), não faz parte do caminho de avaliação implementado.
+**Platform:** Docker Compose sobe PostgreSQL, API NestJS e web (nginx + SPA). Imagens em `apps/api/Dockerfile` e `apps/web/Dockerfile`. Desenvolvimento no host com Node 24 permanece como alternativa.
 
-**Key Services:** frontend React, API NestJS e PostgreSQL; migrations Prisma preparam o banco. Não há seed demonstrativo obrigatório — dados podem ser criados pela UI/API.
+**Key Services:** frontend React, API NestJS e PostgreSQL; a API aplica `prisma migrate deploy` no entrypoint. Seed demonstrativo é opcional (`SEED_ON_START` ou comando documentado).
 
-**Deployment Host and Regions:** não definido. Deploy em nuvem é bônus no README e permanece fora da implementação obrigatória.
+**Deployment Host and Regions:** não definido. Deploy em nuvem (URL pública) é bônus do enunciado e permanece **fora da implementação** — a distribuição pedida é coberta pelo Compose local.
 
 ### Repository Structure
 
@@ -114,7 +115,7 @@ Esta tabela é a baseline tecnológica para a implementação. Versões patch se
 | Testes backend | Jest + Supertest | 30.x + 7.x | Testes unitários e integração HTTP | Integração convencional com NestJS e foco no comportamento |
 | Logging | Logger do NestJS em JSON para stdout | NestJS 12.x | Logs estruturados | Evita dependência externa sem perder estrutura e contexto básico |
 | Package manager | npm workspaces | npm incluído no Node 24 | Monorepo e scripts raiz | Menor quantidade de ferramentas adicionais |
-| Containers | Docker + Docker Compose | Compose v2 | PostgreSQL local reproduzível | Exigência do backend; API/web no host via npm |
+| Containers | Docker + Docker Compose | Compose v2 | Distribuição local fullstack (Postgres + API + web) | Exigência do backend; Compose é o caminho principal |
 | Autenticação | N/A | N/A | — | Fora do escopo do README e do PRD |
 | Cache | Nenhum | N/A | — | Sem necessidade comprovada; PostgreSQL atende o dashboard inicial |
 | File storage | Nenhum | N/A | — | O produto não manipula arquivos |
@@ -176,8 +177,8 @@ interface Producer {
 - `id: string` — UUID.
 - `producerId: string` — produtor proprietário.
 - `name: string` — nome da fazenda.
-- `city: string` — cidade normalizada por trim, sem catálogo geográfico obrigatório.
-- `state: string` — estado informado, obrigatório e normalizado tecnicamente, sem impor formato de UF não exigido pelo README.
+- `city: string` — cidade normalizada por trim. Sem catálogo geográfico obrigatório na API; o frontend pode sugerir municípios via IBGE (ADR-001).
+- `state: string` — estado obrigatório, normalizado por trim. A API não impõe catálogo; o frontend recomenda UF de duas letras via select das 27 UFs (ADR-001).
 - `totalArea: string` — hectares em string decimal.
 - `agriculturalArea: string` — hectares agricultáveis em string decimal.
 - `vegetationArea: string` — hectares de vegetação em string decimal.
@@ -303,6 +304,7 @@ classDiagram
 - A invariável `agriculturalArea + vegetationArea <= totalArea` é aplicada no domínio antes da persistência e reforçada por `CHECK` no PostgreSQL.
 - Igualdade e soma menor que a área total são válidas.
 - A API representa áreas como strings decimais; o frontend não usa aritmética IEEE-754 para validar a invariável.
+- No detalhe da fazenda, o frontend pode derivar uso/restante e percentuais **somente para apresentação** (ADR-003); a autoridade permanece no backend.
 
 ### Deletion Semantics
 
@@ -329,7 +331,8 @@ classDiagram
 | Mesma cultura não repete na mesma safra | Decisão arquitetural necessária | Sem atributos adicionais, duplicar a associação não representa informação nova |
 | Mesma cultura pode aparecer em safras diferentes | Requisito do README | Culturas são registradas nas respectivas safras e podem reaparecer em outros ciclos |
 | Áreas não podem ser negativas e respeitam a invariável de soma | Requisito do README + decisão necessária | A soma é explícita; rejeitar negativos evita valores inválidos sem impor máximo artificial |
-| Estado não é limitado a UF de duas letras | Suposição documentada | O README não determina formato ou catálogo geográfico |
+| Estado não é limitado a UF de duas letras **na API** | Suposição documentada + ADR-001 | O README não determina formato; a UI recomenda UF, o backend permanece texto |
+| Cidade sem catálogo obrigatório **na API** | Suposição documentada + ADR-001 | UI usa IBGE como sugestão; fallback manual e persistência livre |
 | Exclusões descendentes são explícitas e transacionais | Decisão arquitetural necessária | Atende exclusão de produtor sem órfãos ou cascades implícitas |
 | Culturas órfãs são removidas durante a desassociação | Decisão arquitetural necessária | Mantém o catálogo técnico sem criar operação de manutenção fora do escopo |
 
@@ -722,7 +725,15 @@ flowchart LR
 
 ## External APIs
 
-O projeto não requer APIs externas. Validação de CPF/CNPJ é determinística e executada localmente; estado e cidade não usam catálogo geográfico; persistência e dashboard dependem somente do PostgreSQL. Adicionar serviços externos aumentaria disponibilidade, privacidade e configuração sem atender requisito do README.
+A **API NestJS e a persistência** não dependem de serviços externos: validação de CPF/CNPJ é local; dashboard e CRUD usam apenas PostgreSQL.
+
+O **frontend** pode chamar a API pública do IBGE Localidades (`servicodados.ibge.gov.br`) apenas para **sugerir municípios** após a escolha da UF. Essa chamada:
+
+- não faz parte do contrato OpenAPI do produto;
+- não é requisito de domínio do README;
+- tem cache em memória por UF e fallback para digitação manual se a rede falhar.
+
+Detalhes: [`docs/architecture/decisions/001-brazilian-geo-ux.md`](architecture/decisions/001-brazilian-geo-ux.md).
 
 ## Core Workflows
 
@@ -1443,12 +1454,12 @@ agro-brain/
 - O contrato OpenAPI é a fronteira entre aplicações; modelos Prisma e entidades de domínio permanecem em `apps/api`.
 - Configurações comuns permanecem pequenas em `tsconfig.base.json` e scripts raiz. Configurações específicas ficam com cada aplicação.
 - Diagramas principais permanecem em Mermaid dentro deste documento. ADRs registram apenas mudanças arquiteturais posteriores que alterem uma decisão aprovada.
-- Docker Compose coordena o PostgreSQL local; não há Dockerfiles de API/web no repositório. A referência operacional para o avaliador é o `README.md`.
+- Docker Compose coordena PostgreSQL, API e web; Dockerfiles em `apps/api` e `apps/web`. A referência operacional para o avaliador é o `README.md`.
 - A árvore acima reflete a estrutura implementada do monorepo de aplicações; artefatos de processo AIOS podem existir localmente sem fazer parte da entrega pública.
 
 ## Development Workflow
 
-O caminho de execução local implementado é: PostgreSQL via Docker Compose; API e web no host via npm. O `README.md` é a referência principal de setup e comandos. Migrations usam os scripts Prisma da raiz.
+O caminho de execução local principal é Docker Compose fullstack. Alternativa: PostgreSQL via Compose e API/web no host via npm. O `README.md` é a referência principal de setup e comandos. No Compose, a API aplica `prisma migrate deploy` no entrypoint.
 
 ### Prerequisites
 
@@ -1501,35 +1512,40 @@ Os nomes acima correspondem aos scripts raiz implementados. Detalhes adicionais 
 
 ### Docker Compose Lifecycle
 
-O Compose sobe apenas:
+Caminho principal (`docker compose up --build`):
 
 1. `postgres` inicia e passa no healthcheck;
-2. o avaliador aplica migrations com `npm run prisma:migrate:deploy`;
-3. a API sobe com `npm run dev:api`;
-4. a web sobe com `npm run dev:web`.
+2. `api` aplica `prisma migrate deploy` no entrypoint e sobe o NestJS;
+3. `web` (nginx + SPA) sobe e faz proxy de `/api`, `/docs` e `/openapi.json` para a API.
 
-Não há serviços Compose de API, web, migration one-shot ou seed. Volumes preservam o banco local até remoção intencional.
+Seed opcional: `SEED_ON_START=1` no entrypoint da API, ou `docker compose exec api node apps/api/prisma/seed.mjs`. Volumes preservam o banco local até remoção intencional.
+
+Alternativa de desenvolvimento: `docker compose up -d postgres` + `npm run prisma:migrate:deploy` + `dev:api` / `dev:web` no host.
 
 ### Environment Configuration
 
 ```bash
-# PostgreSQL / Compose local
+# PostgreSQL / Compose
 POSTGRES_DB=agro_brain
 POSTGRES_USER=agro_brain
 POSTGRES_PASSWORD=local_only_change_me
+POSTGRES_PORT=5432
+WEB_PORT=8080
+API_PORT=3000
 
-# Backend
-NODE_ENV=development
+# Backend (no Compose, host do banco é `postgres`)
+NODE_ENV=production
 PORT=3000
 DATABASE_URL=postgresql://agro_brain:local_only_change_me@postgres:5432/agro_brain
-CORS_ORIGIN=http://localhost:5173
+CORS_ORIGIN=http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173
 LOG_LEVEL=info
+SEED_ON_START=0
 
-# Frontend: única variável exposta ao bundle
-VITE_API_BASE_URL=http://localhost:3000/api/v1
+# Frontend (bake no build da imagem web; same-origin via nginx)
+VITE_API_BASE_URL=/api/v1
 ```
 
-Valores são exemplos locais para `.env.example`, não credenciais de ambientes publicados. O frontend nunca recebe `DATABASE_URL` ou qualquer segredo. Configuração para execução nativa pode trocar apenas o hostname do PostgreSQL, mantendo o restante do contrato.
+Valores são exemplos locais para `.env.example`, não credenciais de ambientes publicados. O frontend nunca recebe `DATABASE_URL` ou qualquer segredo. No caminho npm no host, `DATABASE_URL` usa `localhost` em vez de `postgres`.
 
 ### Incremental Implementation Workflow
 
@@ -1547,19 +1563,18 @@ Nenhuma automação executa push. Push, PR e release permanecem sob autoridade d
 
 ### Required Distribution Strategy
 
-A entrega obrigatória é local. Docker Compose sobe somente o PostgreSQL (imagem oficial); API e web executam no host via `npm run dev:api` e `npm run dev:web`. O `README.md` é a referência principal de setup e execução. Não há Dockerfiles de API/web nem fluxo totalmente containerizado no repositório.
+A entrega obrigatória é local e containerizada. Docker Compose sobe PostgreSQL, API e web; o `README.md` documenta esse fluxo como caminho principal. Deploy em nuvem com URL pública permanece bônus **não implementado**.
 
 **Frontend:**
 
-- Desenvolvimento local com Vite (`npm run dev:web`).
-- Build de produção gera assets estáticos via scripts npm; não há imagem Docker de frontend nesta entrega.
-- Não há CDN obrigatória.
-- A URL da API é configurada conforme `.env.example` / documentação do README.
+- Produção local: imagem nginx (`apps/web/Dockerfile`) servindo a SPA e fazendo proxy same-origin para a API.
+- Desenvolvimento: Vite (`npm run dev:web`) com proxy `/api`.
+- A URL da API no bundle Compose é relativa (`/api/v1`).
 
 **Backend:**
 
-- Desenvolvimento local com NestJS (`npm run dev:api`) em Node.js 24 LTS.
-- Processo não executa migrations implicitamente; migrations Prisma são aplicadas pelos scripts npm da raiz.
+- Produção local: imagem Node (`apps/api/Dockerfile`) com entrypoint que aplica `prisma migrate deploy` e inicia `node apps/api/dist/main.js`.
+- Desenvolvimento: NestJS (`npm run dev:api`) em Node.js 24 LTS; migrations via scripts npm da raiz.
 - API permanece stateless; estado persistente reside no PostgreSQL.
 
 **Database:**
@@ -1572,29 +1587,30 @@ A entrega obrigatória é local. Docker Compose sobe somente o PostgreSQL (image
 
 ```mermaid
 flowchart TB
-    Browser[Navegador] -->|HTTP| Web[Web no host npm run dev:web]
-    Browser -->|HTTP /api/v1| Api[API no host npm run dev:api]
-    Api -->|PostgreSQL protocol| Db[(PostgreSQL via Docker Compose)]
-    Migration[npm run prisma:migrate:deploy] --> Db
-    Db -. readiness .-> Migration
+    Browser[Navegador] -->|HTTP :8080| Web[web nginx SPA]
+    Web -->|proxy /api| Api[api NestJS]
+    Api -->|PostgreSQL protocol| Db[(PostgreSQL)]
+    ApiEntrypoint[prisma migrate deploy] --> Db
+    Db -. readiness .-> Api
     Api --> Stdout[JSON stdout/stderr]
 ```
 
 ### Runtime Notes
 
-- Compose publica o serviço `postgres` apenas; não existem serviços Compose de API, web, migration one-shot ou seed.
-- Migrations e geração do client Prisma usam os scripts raiz documentados no README.
-- Empacotar API/web em imagens Docker permanece evolução opcional (bônus), fora do caminho implementado.
-- Healthcheck do PostgreSQL vem do Compose; readiness da API é o endpoint HTTP documentado.
+- Compose publica `postgres`, `api` e `web`.
+- Migrations no boot da API usam `prisma migrate deploy` (não `migrate dev`).
+- Cloud/URL pública permanece fora do escopo; Compose local atende a distribuição pedida pelo desafio.
+- Healthcheck do PostgreSQL e da API vêm do Compose; readiness da API é `GET /api/v1/health`.
 
 ### Environments
 
 | Ambiente | Frontend | Backend | Banco | Finalidade |
 | --- | --- | --- | --- | --- |
-| Local | `npm run dev:web` → `http://localhost:5173` | `npm run dev:api` → `http://localhost:3000` | PostgreSQL via Compose | Avaliação reproduzível |
+| Local (principal) | Compose `web` → `http://localhost:8080` | Compose `api` → `:3000` | PostgreSQL via Compose | Avaliação / distribuição |
+| Local (dev host) | `npm run dev:web` → `:5173` | `npm run dev:api` → `:3000` | PostgreSQL via Compose | Hot reload |
 | Test | processo de teste/jsdom | Nest test app | PostgreSQL isolado | Testes automatizados |
 
-Staging e produção não são definidos porque o README não os exige. Caso o bônus de nuvem seja escolhido posteriormente, a evolução preferencial é hospedar assets estáticos, API containerizada e PostgreSQL gerenciado sem mudar contratos ou módulos. Plataforma, região, TLS, DNS, backup e CI/CD precisarão de decisão própria e permanecem fora do escopo atual.
+Staging e produção em nuvem não são definidos. O bônus de publicação na internet permanece fora do escopo atual.
 
 ### CI/CD Position
 
@@ -2069,9 +2085,9 @@ Uma meta formal de conformidade, matriz de navegadores e refinamento responsivo 
 
 ## Documentation Plan
 
-- `README.md` (referência principal de execução local): visão, pré-requisitos, configuração, PostgreSQL via Compose, migrations Prisma, `dev:api` / `dev:web`, testes, quality gates e acesso ao Swagger/OpenAPI.
+- `README.md` (referência principal): `docker compose up --build` como caminho principal; alternativa npm no host; testes; Swagger/OpenAPI; cloud fora de escopo.
 - OpenAPI executável: exportado e validado por comando, com schemas, exemplos e erros.
-- Este documento: arquitetura fullstack, diagramas de componentes/fluxos e ER em Mermaid — alinhado ao caminho implementado (sem seed obrigatório nem Dockerfiles de API/web).
+- Este documento: arquitetura fullstack alinhada ao Compose fullstack (Postgres + API + web).
 - ADRs: somente quando uma decisão posterior alterar uma baseline relevante deste documento.
 - Troubleshooting mínimo: conflitos de porta, readiness do PostgreSQL, migrations e reset seguro do banco de testes.
 
@@ -2084,8 +2100,8 @@ Comentários de código explicam decisões não óbvias, não repetem o que tipo
 | DEC-001 | CPF/CNPJ normalizado é único | Resolvido |
 | DEC-002 | Produtor possui exatamente um documento; tipo é derivado | Resolvido |
 | DEC-003 | API aceita dígitos ou máscara completa conhecida; banco armazena dígitos | Resolvido |
-| DEC-004 | Estado é texto obrigatório, sem impor UF de duas letras | Resolvido como suposição documentada |
-| DEC-005 | Cidade/estado usam normalização textual simples, sem catálogo externo | Resolvido como suposição documentada |
+| DEC-004 | Estado é texto obrigatório na API; UI usa select de 27 UFs (ADR-001) | Resolvido |
+| DEC-005 | Cidade/estado: trim na API; UI UF + autocomplete IBGE com fallback (ADR-001) | Resolvido |
 | DEC-006 | Áreas usam decimal exato e `NUMERIC`; mapeamento Prisma requer validação | Condicional ao Data Engineer |
 | DEC-007 | Zero é aceito; negativos e não finitos são rejeitados; não há máximo de negócio | Resolvido |
 | DEC-008 | Safra pode existir sem culturas | Resolvido |
@@ -2094,7 +2110,8 @@ Comentários de código explicam decisões não óbvias, não repetem o que tipo
 | DEC-011 | Exclusão de produtor é destrutiva, explícita e transacional | Resolvido |
 | DEC-012 | Somente produtores possuem paginação inicial | Resolvido |
 | DEC-013 | Recharts é a biblioteca de gráficos | Resolvido |
-| DEC-014 | Baseline técnica acessível definida; padrão visual e responsividade formal | Pendente UX |
+| DEC-014 | Padrão visual e responsividade: tokens brand, polish UI, assistências de formulário (ADR-002) | Resolvido |
+| DEC-015 | Detalhe da fazenda: hierarquia visual, resumo de áreas, safras/culturas read/edit (ADR-003) | Resolvido |
 
 Validações obrigatórias antes das respectivas implementações:
 
@@ -2112,15 +2129,15 @@ Validações obrigatórias antes das respectivas implementações:
 | Mapeamento Prisma limitar ou alterar decimal | Alta | Gate do Data Engineer antes do schema |
 | Exclusão agregada remover dados inesperadamente | Alta | Documentação explícita, confirmação UX, transação e testes de rollback |
 | Concorrência criar/remover culturas incorretamente | Média | Unique constraints, transação, lock por linha e testes sincronizados |
-| Estado textual fragmentar dashboard | Média | Normalização simples e limitação documentada; sem catálogo inventado |
-| OpenAPI divergir da API | Média | Exportação e contract test na mesma story |
+| Estado textual fragmentar dashboard | Média | UI recomenda UF; API documenta limitação de agrupamento textual; ADR-001 |
+| IBGE indisponível no browser | Baixa | Fallback para digitação manual de cidade; cache por UF || OpenAPI divergir da API | Média | Exportação e contract test na mesma story |
 | Toolchain recente apresentar incompatibilidade | Média | Bootstrap gate mínimo antes de funcionalidade |
 | Escopo fullstack gerar incrementos grandes | Média | Stories pequenas, módulos independentes e quality gates por incremento |
 | API sem autenticação ser publicada por engano | Alta fora do local | Proibir tratar deploy público como pronto sem nova revisão de segurança |
 
 ### Explicit Future Considerations
 
-Somente com necessidade comprovada poderão ser avaliados: deploy em nuvem, autenticação/autorização, paginação de coleções filhas, geração de cliente OpenAPI, browser E2E, catálogo geográfico, observabilidade externa, cache ou materialized views. Todos permanecem fora do escopo obrigatório e não devem aparecer nas stories iniciais como requisitos implícitos.
+Somente com necessidade comprovada poderão ser avaliados: deploy em nuvem, autenticação/autorização, paginação de coleções filhas, geração de cliente OpenAPI, browser E2E, **catálogo geográfico server-side**, observabilidade externa, cache ou materialized views. Assistência geográfica **somente no frontend** (UF + IBGE) já está documentada no ADR-001 e não muda o contrato da API. Demais itens permanecem fora do escopo obrigatório.
 
 ## Requirements Traceability
 

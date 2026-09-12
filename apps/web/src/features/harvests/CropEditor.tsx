@@ -1,146 +1,36 @@
 import { css, useTheme } from '@emotion/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useState } from 'react';
 import { Button } from '../../components/atoms/Button';
-import { Input } from '../../components/atoms/Input';
-import { ErrorMessage } from '../../components/molecules/ErrorMessage';
-import { FormField } from '../../components/molecules/FormField';
 import { ConfirmDialog } from '../../components/organisms/ConfirmDialog';
 import { mapHarvestApiError } from '../../services/error-mapper';
 import type { CropResponse } from '../../services/types';
-import {
-  useAssociateCropMutation,
-  useDisassociateCropMutation
-} from './api';
-import {
-  cropAssociationSchema,
-  type CropAssociationValues
-} from './schema';
+import { useDisassociateCropMutation } from './api';
+import { CropChip } from './CropChip';
 
 export interface CropEditorProps {
   farmId: string;
   harvestId: string;
   harvestLabel: string;
   crops: CropResponse[];
-}
-
-function CropChip({
-  crop,
-  harvestLabel,
-  onRemove
-}: {
-  crop: CropResponse;
-  harvestLabel: string;
-  onRemove: () => void;
-}) {
-  const theme = useTheme();
-
-  return (
-    <li
-      css={css({
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: theme.space[2],
-        minHeight: '44px',
-        padding: `${theme.space[1]} ${theme.space[2]} ${theme.space[1]} ${theme.space[3]}`,
-        borderRadius: theme.radius.sm,
-        border: `1px solid ${theme.color.border.default}`,
-        backgroundColor: theme.color.background.canvas,
-        listStyle: 'none'
-      })}
-    >
-      <span>{crop.name}</span>
-      <button
-        type="button"
-        aria-label={`Remover ${crop.name} de ${harvestLabel}`}
-        onClick={onRemove}
-        css={css({
-          appearance: 'none',
-          border: 'none',
-          background: 'transparent',
-          color: theme.color.text.secondary,
-          cursor: 'pointer',
-          fontSize: theme.typography.body.fontSize,
-          fontWeight: 700,
-          lineHeight: 1,
-          minHeight: '36px',
-          minWidth: '36px',
-          padding: theme.space[1],
-          borderRadius: theme.radius.sm,
-          '&:hover': {
-            color: theme.color.danger,
-            backgroundColor: theme.color.background.surface
-          }
-        })}
-      >
-        ×
-      </button>
-    </li>
-  );
+  editing: boolean;
+  onAddCrop: () => void;
 }
 
 export function CropEditor({
   farmId,
   harvestId,
   harvestLabel,
-  crops
+  crops,
+  editing,
+  onAddCrop
 }: CropEditorProps) {
   const theme = useTheme();
-  const [associateCrop, associateState] = useAssociateCropMutation();
   const [disassociateCrop, disassociateState] = useDisassociateCropMutation();
   const [removeTarget, setRemoveTarget] = useState<CropResponse | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    control,
-    formState: { errors }
-  } = useForm<CropAssociationValues>({
-    resolver: zodResolver(cropAssociationSchema),
-    defaultValues: { name: '' }
-  });
-
-  const watchedName = useWatch({ control, name: 'name' });
-  const nameValue = typeof watchedName === 'string' ? watchedName : '';
-
-  const obviousDuplicateHint = useMemo(() => {
-    const trimmed = nameValue.trim();
-    if (trimmed.length === 0) {
-      return null;
-    }
-
-    const match = crops.find((crop) => crop.name === trimmed);
-    if (match === undefined) {
-      return null;
-    }
-
-    return `"${match.name}" já aparece nesta safra. O servidor confirmará ao salvar.`;
-  }, [nameValue, crops]);
-
-  const submitAssociation = (values: CropAssociationValues): void => {
-    void (async () => {
-      setFormError(null);
-      try {
-        await associateCrop({
-          harvestId,
-          farmId,
-          body: { name: values.name }
-        }).unwrap();
-        reset({ name: '' });
-      } catch (failure) {
-        const mapped = mapHarvestApiError(failure);
-        if (mapped.fieldErrors.name !== undefined) {
-          setError('name', { message: mapped.fieldErrors.name });
-        }
-        setFormError(mapped.message);
-      }
-    })();
-  };
+  const cropCountLabel =
+    crops.length === 1 ? '1 cultura' : `${String(crops.length)} culturas`;
 
   return (
     <div
@@ -150,94 +40,55 @@ export function CropEditor({
         gap: theme.space[3]
       })}
     >
-      <div
-        css={css({
-          display: 'flex',
-          flexDirection: 'column',
-          gap: theme.space[2]
-        })}
-      >
-        <h4
+      {crops.length === 0 ? (
+        <p
+          role="status"
           css={css({
             margin: 0,
-            fontSize: theme.typography.small.fontSize,
-            fontWeight: 600,
-            color: theme.color.text.secondary
+            color: theme.color.text.secondary,
+            fontSize: theme.typography.small.fontSize
           })}
         >
-          Culturas
-        </h4>
-
-        {crops.length === 0 ? (
-          <p
-            role="status"
-            css={css({
-              margin: 0,
-              color: theme.color.text.secondary,
-              fontSize: theme.typography.small.fontSize
-            })}
-          >
-            Nenhuma cultura associada. Adicione a primeira cultura desta safra.
-          </p>
-        ) : (
-          <ul
-            css={css({
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: theme.space[2]
-            })}
-          >
-            {crops.map((crop) => (
-              <CropChip
-                key={crop.id}
-                crop={crop}
-                harvestLabel={harvestLabel}
-                onRemove={() => {
-                  setRemoveError(null);
-                  setRemoveTarget(crop);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <form
-        onSubmit={(event) => {
-          void handleSubmit(submitAssociation)(event);
-        }}
-        noValidate
-        css={css({
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'flex-end',
-          gap: theme.space[2]
-        })}
-      >
-        <div css={css({ flex: '1 1 12rem', minWidth: '10rem' })}>
-          <FormField
-            label="Adicionar cultura"
-            required
-            errorMessage={errors.name?.message}
-            helperText={obviousDuplicateHint ?? undefined}
-          >
-            <Input
-              autoComplete="off"
-              placeholder="Ex.: Soja"
-              {...register('name')}
-              disabled={associateState.isLoading}
+          {editing
+            ? 'Nenhuma cultura associada. Adicione a primeira cultura desta safra.'
+            : 'Nenhuma cultura associada.'}
+        </p>
+      ) : (
+        <ul
+          aria-label={cropCountLabel}
+          css={css({
+            margin: 0,
+            padding: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: theme.space[2]
+          })}
+        >
+          {crops.map((crop) => (
+            <CropChip
+              key={crop.id}
+              crop={crop}
+              harvestLabel={harvestLabel}
+              removable={editing}
+              onRemove={
+                editing
+                  ? () => {
+                      setRemoveError(null);
+                      setRemoveTarget(crop);
+                    }
+                  : undefined
+              }
             />
-          </FormField>
-        </div>
-        <Button type="submit" loading={associateState.isLoading}>
-          Adicionar
-        </Button>
-      </form>
+          ))}
+        </ul>
+      )}
 
-      {formError !== null ? (
-        <ErrorMessage variant="inline" title="Erro" message={formError} />
+      {editing ? (
+        <div>
+          <Button type="button" variant="secondary" onClick={onAddCrop}>
+            + Adicionar cultura
+          </Button>
+        </div>
       ) : null}
 
       <ConfirmDialog

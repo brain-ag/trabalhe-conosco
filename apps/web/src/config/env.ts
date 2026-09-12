@@ -1,4 +1,5 @@
-const DEFAULT_API_BASE_URL = 'http://localhost:3000/api/v1';
+/** Relative default — Vite proxies `/api` to the Nest API in local dev. */
+const DEFAULT_API_BASE_URL = '/api/v1';
 
 declare const __API_BASE_URL__: string | undefined;
 
