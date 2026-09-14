@@ -154,7 +154,7 @@ export function FarmFormPage() {
           color: theme.color.text.secondary
         })}
       >
-        Produtor: {producer.name}
+        {isEdit ? 'Altere os dados da fazenda e salve.' : 'Preencha os dados da nova fazenda.'}
       </p>
 
       <FarmForm

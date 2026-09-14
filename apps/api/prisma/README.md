@@ -42,4 +42,6 @@ npm run test:persistence
 
 `npm run prisma:seed` is idempotent (skips if demo producers already exist). Use `SEED_FORCE=1` to truncate domain tables and reseed.
 
+Area columns remain PostgreSQL `NUMERIC` without typmod. Application/API validation limits new writes to at most **2 fractional digits** ([ADR-004](../../../docs/architecture/decisions/004-input-constraints-and-area-scale.md)); that ceiling is not enforced by DDL.
+
 Use a dedicated `SHADOW_DATABASE_URL` for `prisma migrate dev`. Never point the shadow database at the application database.

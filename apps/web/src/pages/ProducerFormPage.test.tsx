@@ -98,7 +98,7 @@ describe('ProducerFormPage', () => {
     await user.type(screen.getByLabelText(/cpf ou cnpj/i), '39053344705');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByText('Invalid CPF document')).toBeInTheDocument();
+    expect(await screen.findByText('CPF inválido.')).toBeInTheDocument();
   });
 
   it('shows duplicate document conflict message for 409', async () => {

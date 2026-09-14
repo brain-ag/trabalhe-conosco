@@ -21,6 +21,7 @@ export interface CityComboboxProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   stateCode: string;
+  maxLength?: number;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
   'aria-required'?: boolean;
@@ -34,6 +35,7 @@ export function CityCombobox({
   onBlur,
   stateCode,
   name,
+  maxLength,
   ...aria
 }: CityComboboxProps) {
   const theme = useTheme();
@@ -207,6 +209,7 @@ export function CityCombobox({
         value={value}
         disabled={!hasState}
         autoComplete="off"
+        maxLength={maxLength}
         role="combobox"
         aria-expanded={open && suggestions.length > 0}
         aria-controls={listboxId}

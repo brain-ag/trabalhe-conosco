@@ -11,7 +11,7 @@ import {
   useCreateHarvestMutation,
   useUpdateHarvestMutation
 } from './api';
-import { harvestFormSchema, type HarvestFormValues } from './schema';
+import { harvestFormSchema, FREE_TEXT_MAX_LENGTH, type HarvestFormValues } from './schema';
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -167,6 +167,7 @@ export function HarvestFormDialog({
         const mapped = mapHarvestApiError(failure);
         if (mapped.fieldErrors.label !== undefined) {
           setError('label', { message: mapped.fieldErrors.label });
+          return;
         }
         setError('root', { message: mapped.message });
       }
@@ -249,6 +250,7 @@ export function HarvestFormDialog({
           >
             <Input
               autoComplete="off"
+              maxLength={FREE_TEXT_MAX_LENGTH}
               {...register('label')}
               disabled={isSubmitting}
             />

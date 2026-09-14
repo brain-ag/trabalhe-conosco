@@ -21,6 +21,7 @@ import {
 } from './decimal-area';
 import {
   AREA_ALLOCATION_MESSAGE,
+  FREE_TEXT_MAX_LENGTH,
   farmFormSchema,
   isAreaAllocationFieldError,
   type FarmFormValues
@@ -188,11 +189,23 @@ export function FarmForm({
     };
   }, []);
 
+  const previousAllocationMessageRef = useRef<string | null | undefined>(
+    undefined
+  );
+
   useEffect(() => {
-    if (liveAllocationMessage === null) {
+    // Skip first run so empty create forms do not show required-field errors on mount.
+    if (previousAllocationMessageRef.current === undefined) {
+      previousAllocationMessageRef.current = liveAllocationMessage;
       return;
     }
 
+    if (previousAllocationMessageRef.current === liveAllocationMessage) {
+      return;
+    }
+
+    previousAllocationMessageRef.current = liveAllocationMessage;
+    // Re-validate when allocation feedback appears or clears after a prior excess.
     void trigger(['totalArea', 'agriculturalArea', 'vegetationArea']);
   }, [liveAllocationMessage, trigger]);
 
@@ -241,12 +254,17 @@ export function FarmForm({
       return undefined;
     }
 
-    return 'Use ponto decimal (ex.: 1250.50). Com duas áreas preenchidas, a terceira é calculada automaticamente.';
+    return 'Até 2 casas decimais (ex.: 1250.50). Com dois campos preenchidos, o terceiro é calculado.';
   };
 
   const renderAreaField = (field: AreaFieldName) => {
     const calculating = calculatingAreaField === field;
     const registration = registerAreaField(field);
+    const fieldError = errors[field]?.message;
+    // Allocation feedback is shown once via toast to avoid duplicate field messages.
+    const errorMessage = isAreaAllocationFieldError(fieldError)
+      ? undefined
+      : fieldError;
 
     return (
       <FormField
@@ -271,7 +289,7 @@ export function FarmForm({
             areaHelperText(field)
           )
         }
-        errorMessage={errors[field]?.message}
+        errorMessage={errorMessage}
       >
         <Input
           {...registration}
@@ -388,7 +406,11 @@ export function FarmForm({
       })}
     >
       <FormField label="Nome" required errorMessage={errors.name?.message}>
-        <Input autoComplete="organization" {...register('name')} />
+        <Input
+          autoComplete="organization"
+          maxLength={FREE_TEXT_MAX_LENGTH}
+          {...register('name')}
+        />
       </FormField>
 
       <FormField
@@ -430,6 +452,7 @@ export function FarmForm({
               onChange={field.onChange}
               onBlur={field.onBlur}
               stateCode={selectedState}
+              maxLength={FREE_TEXT_MAX_LENGTH}
               aria-invalid={errors.city !== undefined}
               aria-required
             />

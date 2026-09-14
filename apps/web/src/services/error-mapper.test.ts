@@ -3,6 +3,9 @@ import {
   mapFarmApiError,
   mapHarvestApiError,
   DOCUMENT_ALREADY_EXISTS_MESSAGE,
+  INVALID_CPF_DOCUMENT_MESSAGE,
+  INVALID_CNPJ_DOCUMENT_MESSAGE,
+  PRODUCER_NAME_BLANK_MESSAGE,
   AREA_ALLOCATION_API_MESSAGE,
   HARVEST_ALREADY_EXISTS_MESSAGE,
   HARVEST_CROP_ALREADY_EXISTS_MESSAGE
@@ -27,7 +30,7 @@ describe('mapProducerApiError', () => {
     expect(mapped.fieldErrors.document).toBe(DOCUMENT_ALREADY_EXISTS_MESSAGE);
   });
 
-  it('maps INVALID_DOCUMENT to the document field', () => {
+  it('maps INVALID_DOCUMENT CPF to a Portuguese document field message', () => {
     const mapped = mapProducerApiError({
       status: 400,
       data: {
@@ -40,10 +43,28 @@ describe('mapProducerApiError', () => {
       }
     });
 
-    expect(mapped.fieldErrors.document).toBe('Invalid CPF document');
+    expect(mapped.fieldErrors.document).toBe(INVALID_CPF_DOCUMENT_MESSAGE);
+    expect(mapped.message).toBe(INVALID_CPF_DOCUMENT_MESSAGE);
   });
 
-  it('maps details.fields onto form fields', () => {
+  it('maps INVALID_DOCUMENT CNPJ to a Portuguese document field message', () => {
+    const mapped = mapProducerApiError({
+      status: 400,
+      data: {
+        error: {
+          code: 'INVALID_DOCUMENT',
+          message: 'Invalid CNPJ document',
+          timestamp: '2026-09-10T12:00:00.000Z',
+          requestId: 'req-2b'
+        }
+      }
+    });
+
+    expect(mapped.fieldErrors.document).toBe(INVALID_CNPJ_DOCUMENT_MESSAGE);
+    expect(mapped.message).toBe(INVALID_CNPJ_DOCUMENT_MESSAGE);
+  });
+
+  it('maps details.fields onto form fields in Portuguese', () => {
     const mapped = mapProducerApiError({
       status: 400,
       data: {
@@ -65,7 +86,8 @@ describe('mapProducerApiError', () => {
       }
     });
 
-    expect(mapped.fieldErrors.name).toBe('Name must not be blank');
+    expect(mapped.fieldErrors.name).toBe(PRODUCER_NAME_BLANK_MESSAGE);
+    expect(mapped.message).toBe(PRODUCER_NAME_BLANK_MESSAGE);
   });
 });
 

@@ -1,7 +1,8 @@
 import Decimal from 'decimal.js';
 import { ApplicationError } from '../../platform/errors/application.error';
 
-const FINITE_DECIMAL_PATTERN = /^(0|[1-9][0-9]*)(\.[0-9]+)?$/;
+/** Finite non-negative decimals with at most 2 fractional digits. */
+const FINITE_DECIMAL_PATTERN = /^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$/;
 
 export interface FarmAreas {
   totalArea: string;
@@ -13,13 +14,14 @@ function parseArea(value: string, field: string): Decimal {
   if (!FINITE_DECIMAL_PATTERN.test(value)) {
     throw new ApplicationError(
       'INVALID_FARM_AREAS',
-      'Farm areas must be finite non-negative decimal strings',
+      'Farm areas must be finite non-negative decimal strings with at most 2 fractional digits',
       {
         fields: [
           {
             field,
             code: 'INVALID_DECIMAL',
-            message: 'Must be a finite non-negative decimal string'
+            message:
+              'Must be a finite non-negative decimal string with at most 2 fractional digits'
           }
         ]
       }

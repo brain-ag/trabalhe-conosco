@@ -24,6 +24,7 @@ O projeto sera tratado como teste tecnico fullstack. O produto deve ser simples,
 | 2026-09-09 | 0.1 | PRD inicial criado a partir do README e artefatos de Analyst | Morgan |
 | 2026-09-12 | 0.2 | DEC-004/005/014 resolvidos na UI; orientação geográfica e polish documentados | Delivery |
 | 2026-09-12 | 0.3 | DEC-015: hierarquia UX no detalhe da fazenda (ADR-003) | Delivery |
+| 2026-09-13 | 0.4 | DEC-006 resolvido (escala 2 casas); DEC-016 limites de texto (ADR-004) | Delivery |
 
 ## Product Vision
 
@@ -241,7 +242,7 @@ O dashboard deve lidar com base vazia sem erro visual ou tecnico. O README nao e
 - DEC-003: Definir se CPF/CNPJ sera armazenado/aceito com ou sem pontuacao. **Resolvido na arquitetura:** API aceita digitos ou mascara; banco armazena digitos.
 - DEC-004: Definir se estado usa UF, nome completo ou ambos. **Resolvido (UI):** frontend usa select com 27 UFs; API/persistencia continuam `state` texto (sigla). Ver ADR-001.
 - DEC-005: Definir se cidade/estado sao campos livres ou normalizados. **Resolvido (camadas):** API/banco texto livre com trim; UI oferece UF + autocomplete IBGE (fallback manual). Ver ADR-001.
-- DEC-006: Definir precisao decimal das areas. Origem: ambiguidade do README. **Tratado:** strings decimais / NUMERIC no backend.
+- DEC-006: Definir precisao decimal das areas. Origem: ambiguidade do README. **Resolvido:** entrada/contrato com no maximo 2 casas fracionarias; persistencia `NUMERIC` sem typmod. Ver ADR-004.
 - DEC-007: Definir se area total deve ser maior que zero. **Resolvido:** zero aceito; negativos rejeitados.
 - DEC-008: Definir se uma safra vazia pode ser criada sem culturas. **Resolvido:** sim.
 - DEC-009: Definir se a mesma cultura pode repetir na mesma fazenda/safra. **Resolvido:** nao na mesma safra.
@@ -251,6 +252,7 @@ O dashboard deve lidar com base vazia sem erro visual ou tecnico. O README nao e
 - DEC-013: Definir biblioteca de graficos no frontend. **Resolvido:** Recharts.
 - DEC-014: Definir padrao visual e responsividade minima. **Resolvido (UX):** tokens `#185839` / `#5fbd92`, breadcrumbs, icones de acao, capa no detalhe do produtor, assistencia de areas; breakpoints mobile/tablet/desktop da front-end-spec. Ver ADR-002.
 - DEC-015: Definir hierarquia visual e interacao no detalhe da fazenda (areas vs safras vs culturas). **Resolvido (UX):** resumo de areas com uso/restante; safras compactas com menu; cultura via modal; remocao so em edicao. Ver ADR-003.
+- DEC-016: Definir limites de comprimento para textos livres e documento. **Resolvido:** nomes/cidade/safra/cultura ate 120 caracteres; `state` ate 2; documento (mascara) ate 18. Ver ADR-004.
 
 ## Risks
 

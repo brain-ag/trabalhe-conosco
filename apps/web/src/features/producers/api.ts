@@ -68,7 +68,7 @@ export const producersApi = brainAgricultureApi.injectEndpoints({
         method: 'POST',
         body
       }),
-      invalidatesTags: [{ type: 'Producer', id: 'LIST' }]
+      invalidatesTags: [{ type: 'Producer', id: 'LIST' }, 'Dashboard']
     }),
     updateProducer: build.mutation<
       ProducerResponse,
@@ -81,7 +81,8 @@ export const producersApi = brainAgricultureApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { producerId }) => [
         { type: 'Producer', id: 'LIST' },
-        { type: 'Producer', id: producerId }
+        { type: 'Producer', id: producerId },
+        'Dashboard'
       ]
     }),
     deleteProducer: build.mutation<null, string>({

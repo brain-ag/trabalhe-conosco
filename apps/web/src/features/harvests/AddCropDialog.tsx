@@ -12,6 +12,7 @@ import { useAssociateCropMutation } from './api';
 import { formatHarvestDisplayLabel } from './harvest-display';
 import {
   cropAssociationSchema,
+  FREE_TEXT_MAX_LENGTH,
   type CropAssociationValues
 } from './schema';
 
@@ -71,7 +72,7 @@ export function AddCropDialog({
       return null;
     }
 
-    return `"${match.name}" já aparece nesta safra. O servidor confirmará ao salvar.`;
+    return 'Esta cultura já está nesta safra.';
   }, [nameValue, existingCrops]);
 
   useEffect(() => {
@@ -180,6 +181,7 @@ export function AddCropDialog({
         const mapped = mapHarvestApiError(failure);
         if (mapped.fieldErrors.name !== undefined) {
           setError('name', { message: mapped.fieldErrors.name });
+          return;
         }
         setError('root', { message: mapped.message });
       }
@@ -288,11 +290,16 @@ export function AddCropDialog({
             label="Cultura"
             required
             errorMessage={errors.name?.message}
-            helperText={obviousDuplicateHint ?? undefined}
+            helperText={
+              errors.name?.message !== undefined
+                ? undefined
+                : (obviousDuplicateHint ?? undefined)
+            }
           >
             <Input
               autoComplete="off"
               placeholder="Ex.: Soja"
+              maxLength={FREE_TEXT_MAX_LENGTH}
               {...register('name')}
               disabled={isSubmitting}
             />

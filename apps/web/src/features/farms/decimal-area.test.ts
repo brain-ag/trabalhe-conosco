@@ -11,19 +11,30 @@ import {
 
 describe('decimal-area', () => {
   describe('isFiniteNonNegativeDecimalString', () => {
-    it.each(['0', '1', '1250', '1250.50', '0.01', '10.0'])(
+    it.each(['0', '1', '1250', '1250.50', '0.01', '10.0', '10.00'])(
       'accepts %s',
       (value) => {
         expect(isFiniteNonNegativeDecimalString(value)).toBe(true);
       }
     );
 
-    it.each(['', ' ', '-1', '1,5', '01', '1.', '.5', '1e3', 'NaN', 'Infinity'])(
-      'rejects %s',
-      (value) => {
-        expect(isFiniteNonNegativeDecimalString(value)).toBe(false);
-      }
-    );
+    it.each([
+      '',
+      ' ',
+      '-1',
+      '1,5',
+      '01',
+      '1.',
+      '.5',
+      '1e3',
+      'NaN',
+      'Infinity',
+      '200.2012',
+      '5.001',
+      '1.234'
+    ])('rejects %s', (value) => {
+      expect(isFiniteNonNegativeDecimalString(value)).toBe(false);
+    });
   });
 
   describe('isAreaAllocationExceeded', () => {
@@ -35,13 +46,14 @@ describe('decimal-area', () => {
 
     it('returns true when allocation exceeds total with mixed scales', () => {
       expect(isAreaAllocationExceeded('100', '50.1', '50')).toBe(true);
-      expect(isAreaAllocationExceeded('10.00', '5.001', '5')).toBe(true);
+      expect(isAreaAllocationExceeded('10.00', '5.01', '5')).toBe(true);
     });
 
     it('returns null when any value is not parseable', () => {
       expect(isAreaAllocationExceeded('100', '50', 'x')).toBeNull();
       expect(isAreaAllocationExceeded('10,5', '1', '1')).toBeNull();
       expect(isAreaAllocationExceeded('', '1', '1')).toBeNull();
+      expect(isAreaAllocationExceeded('10.00', '5.001', '5')).toBeNull();
     });
 
     it('does not use float rounding for exact comparison', () => {

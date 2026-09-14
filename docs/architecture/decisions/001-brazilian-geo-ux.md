@@ -10,7 +10,7 @@ O README do desafio exige cidade e estado na fazenda, mas não define UF, catál
 
 ## Decision
 
-1. **API e persistência permanecem texto livre** (`city`, `state` com trim; sem FK geográfica; sem validação server-side de município ∈ UF).
+1. **API e persistência permanecem texto livre** (`city`, `state` com trim; sem FK geográfica; sem validação server-side de município ∈ UF). Limites de transporte (`state` ≤ 2 caracteres, textos ≤ 120) estão em [ADR-004](./004-input-constraints-and-area-scale.md) e **não** constituem catálogo geográfico.
 2. **Frontend guia o preenchimento:**
    - `state`: select com as **27 UFs** brasileiras (26 estados + DF), valor armazenado como sigla (`SP`, `MG`, …).
    - `city`: combobox com sugestões da API pública do IBGE (`/estados/{UF}/municipios`), filtrada pela UF selecionada, com cache em memória por UF.

@@ -19,6 +19,7 @@ A especificação complementar de UX/frontend está em `docs/front-end-spec.md`.
 | 2026-09-09 | 0.1 | Início do documento de arquitetura fullstack | Aria (Architect) |
 | 2026-09-09 | 1.0 | Arquitetura consolidada e validada pelo architect-checklist | Aria (Architect) |
 | 2026-09-11 | 1.1 | Compose fullstack (Postgres + API + web) como caminho principal; cloud continua bônus fora de escopo | Dex (Dev) |
+| 2026-09-13 | 1.2 | ADR-004: escala decimal ≤2 casas e maxLength de textos; DEC-006/016 | Delivery |
 
 ## High Level Architecture
 
@@ -177,11 +178,11 @@ interface Producer {
 - `id: string` — UUID.
 - `producerId: string` — produtor proprietário.
 - `name: string` — nome da fazenda.
-- `city: string` — cidade normalizada por trim. Sem catálogo geográfico obrigatório na API; o frontend pode sugerir municípios via IBGE (ADR-001).
-- `state: string` — estado obrigatório, normalizado por trim. A API não impõe catálogo; o frontend recomenda UF de duas letras via select das 27 UFs (ADR-001).
-- `totalArea: string` — hectares em string decimal.
-- `agriculturalArea: string` — hectares agricultáveis em string decimal.
-- `vegetationArea: string` — hectares de vegetação em string decimal.
+- `city: string` — cidade normalizada por trim; transporte limitado a 120 caracteres (ADR-004). Sem catálogo geográfico obrigatório na API; o frontend pode sugerir municípios via IBGE (ADR-001).
+- `state: string` — estado obrigatório, normalizado por trim; transporte limitado a 2 caracteres (ADR-004). A API não impõe catálogo de UFs; o frontend recomenda UF via select das 27 UFs (ADR-001).
+- `totalArea: string` — hectares em string decimal com no máximo 2 casas fracionárias (ADR-004).
+- `agriculturalArea: string` — hectares agricultáveis em string decimal com no máximo 2 casas fracionárias (ADR-004).
+- `vegetationArea: string` — hectares de vegetação em string decimal com no máximo 2 casas fracionárias (ADR-004).
 - `createdAt: string` e `updatedAt: string` — instantes ISO 8601.
 
 ```typescript
@@ -293,18 +294,18 @@ classDiagram
 - **CPF/CNPJ:** remover caracteres de formatação, armazenar apenas dígitos, validar tamanho e algoritmo na aplicação. `documentType` é derivado: 11 dígitos correspondem a CPF e 14 a CNPJ. Entradas com qualquer outro tamanho são inválidas.
 - **Crop:** preservar `name` para apresentação. Construir `normalizedName` aplicando Unicode NFC, trim, colapso de espaços internos e comparação sem diferença entre maiúsculas/minúsculas. Acentos e pontuação não são removidos.
 - **Harvest:** preservar `label` para apresentação. Construir `labelKey` com Unicode NFC, trim, colapso de espaços e comparação sem diferença entre maiúsculas/minúsculas. A chave é única somente junto de `farmId`, evitando duplicatas óbvias na mesma fazenda sem pressupor calendário global.
-- **State:** aplicar trim, colapso de espaços e caixa consistente para armazenamento/apresentação. Não validar comprimento de duas letras nem introduzir catálogo geográfico. Valores semanticamente equivalentes em formatos diferentes, como “SP” e “São Paulo”, não serão conciliados automaticamente.
-- **City:** aplicar trim e colapso de espaços; não introduzir catálogo de municípios.
+- **State:** aplicar trim, colapso de espaços e caixa consistente para armazenamento/apresentação. Limite de transporte de 2 caracteres (ADR-004), alinhado ao select de UF no frontend; **não** há catálogo geográfico server-side nem reconciliação de “SP” vs “São Paulo”.
+- **City:** aplicar trim e colapso de espaços; limite de transporte de 120 caracteres (ADR-004); não introduzir catálogo de municípios.
 
 ### Area Value Semantics
 
 - Campos de área são decimais finitos em hectares.
-- A aplicação rejeita valores ausentes, não numéricos ou negativos.
-- O banco usa `NUMERIC`/`DECIMAL` sem um limite máximo de negócio inventado; a compatibilidade exata do mapeamento Prisma será validada pelo Data Engineer.
+- A aplicação rejeita valores ausentes, não numéricos, negativos ou com **mais de 2 dígitos fracionários** (ADR-004 / DEC-006).
+- O banco usa `NUMERIC`/`DECIMAL` sem precision/scale (sem typmod); o limite de 2 casas é de **contrato/domínio**, não do DDL.
 - A invariável `agriculturalArea + vegetationArea <= totalArea` é aplicada no domínio antes da persistência e reforçada por `CHECK` no PostgreSQL.
 - Igualdade e soma menor que a área total são válidas.
 - A API representa áreas como strings decimais; o frontend não usa aritmética IEEE-754 para validar a invariável.
-- No detalhe da fazenda, o frontend pode derivar uso/restante e percentuais **somente para apresentação** (ADR-003); a autoridade permanece no backend.
+- No detalhe da fazenda e no dashboard, o frontend pode formatar/derivar uso/restante e percentuais **somente para apresentação** (ADR-003/ADR-004); a autoridade permanece no backend.
 
 ### Deletion Semantics
 
@@ -369,13 +370,13 @@ A API usa JSON sobre HTTP, prefixo `/api/v1` e OpenAPI 3.0. Não há autenticaç
 
 | DTO | Campos | Validações principais |
 | --- | --- | --- |
-| `CreateProducerRequest` | `document`, `name` | Documento obrigatório contendo apenas dígitos ou pontuação conhecida de CPF/CNPJ; normalizado para dígitos e validado; nome não vazio após trim |
+| `CreateProducerRequest` | `document`, `name` | Documento obrigatório (máscara ≤ 18) contendo apenas dígitos ou pontuação conhecida de CPF/CNPJ; normalizado para dígitos e validado; nome não vazio após trim (≤ 120) |
 | `UpdateProducerRequest` | `document?`, `name?` | Pelo menos um campo; mesmas regras da criação |
-| `CreateFarmRequest` | `name`, `city`, `state`, `totalArea`, `agriculturalArea`, `vegetationArea` | Textos não vazios; áreas como strings decimais não negativas; invariável da soma |
+| `CreateFarmRequest` | `name`, `city`, `state`, `totalArea`, `agriculturalArea`, `vegetationArea` | Textos não vazios (`name`/`city` ≤ 120, `state` ≤ 2); áreas como strings decimais não negativas com ≤ 2 casas fracionárias; invariável da soma |
 | `UpdateFarmRequest` | campos da criação opcionais | Pelo menos um campo; invariável calculada sobre o estado final completo |
-| `CreateHarvestRequest` | `label` | Não vazio; chave normalizada não pode repetir na mesma fazenda |
+| `CreateHarvestRequest` | `label` | Não vazio (≤ 120); chave normalizada não pode repetir na mesma fazenda |
 | `UpdateHarvestRequest` | `label` | Mesma regra da criação |
-| `AssociateCropRequest` | `name` | Não vazio; normalização conservadora; associação não pode repetir na safra |
+| `AssociateCropRequest` | `name` | Não vazio (≤ 120); normalização conservadora; associação não pode repetir na safra |
 
 Campos desconhecidos são rejeitados. DTOs HTTP verificam forma, tipos e campos obrigatórios; validações algorítmicas e invariantes são executadas pela aplicação/domínio. A normalização aceita apenas dígitos, whitespace periférico e os formatos conhecidos `000.000.000-00` ou `00.000.000/0000-00`. Letras, pontuação parcial ou símbolos inesperados são rejeitados antes da remoção da máscara; texto arbitrário nunca é convertido silenciosamente em documento válido.
 
@@ -2102,8 +2103,8 @@ Comentários de código explicam decisões não óbvias, não repetem o que tipo
 | DEC-003 | API aceita dígitos ou máscara completa conhecida; banco armazena dígitos | Resolvido |
 | DEC-004 | Estado é texto obrigatório na API; UI usa select de 27 UFs (ADR-001) | Resolvido |
 | DEC-005 | Cidade/estado: trim na API; UI UF + autocomplete IBGE com fallback (ADR-001) | Resolvido |
-| DEC-006 | Áreas usam decimal exato e `NUMERIC`; mapeamento Prisma requer validação | Condicional ao Data Engineer |
-| DEC-007 | Zero é aceito; negativos e não finitos são rejeitados; não há máximo de negócio | Resolvido |
+| DEC-006 | Áreas: strings decimais com ≤ 2 casas fracionárias no contrato/domínio; `NUMERIC` sem typmod no banco (ADR-004) | Resolvido |
+| DEC-007 | Zero é aceito; negativos e não finitos são rejeitados; não há máximo de hectares de negócio | Resolvido |
 | DEC-008 | Safra pode existir sem culturas | Resolvido |
 | DEC-009 | Mesma cultura não repete na mesma safra | Resolvido |
 | DEC-010 | Cultura é catálogo aberto criado sob demanda, sem CRUD próprio | Resolvido como suposição documentada |
@@ -2112,6 +2113,7 @@ Comentários de código explicam decisões não óbvias, não repetem o que tipo
 | DEC-013 | Recharts é a biblioteca de gráficos | Resolvido |
 | DEC-014 | Padrão visual e responsividade: tokens brand, polish UI, assistências de formulário (ADR-002) | Resolvido |
 | DEC-015 | Detalhe da fazenda: hierarquia visual, resumo de áreas, safras/culturas read/edit (ADR-003) | Resolvido |
+| DEC-016 | Limites de transporte: textos livres ≤ 120; `state` ≤ 2; documento máscara ≤ 18 (ADR-004) | Resolvido |
 
 Validações obrigatórias antes das respectivas implementações:
 

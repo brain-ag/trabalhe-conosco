@@ -3,8 +3,11 @@
  * Does not use Number/float as authority for allocation decisions.
  */
 
+/** Finite non-negative decimals with at most 2 fractional digits. */
 export const FINITE_NON_NEGATIVE_DECIMAL_PATTERN =
-  /^(0|[1-9][0-9]*)(\.[0-9]+)?$/;
+  /^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$/;
+
+export const AREA_DECIMAL_MAX_FRACTION_DIGITS = 2;
 
 export function isFiniteNonNegativeDecimalString(value: string): boolean {
   return FINITE_NON_NEGATIVE_DECIMAL_PATTERN.test(value);

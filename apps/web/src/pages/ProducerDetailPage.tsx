@@ -178,7 +178,7 @@ export function ProducerDetailPage() {
                 }
               };
               setConfirmOpen(false);
-              void navigate('/producers', { state });
+              void navigate('/', { state });
             } catch (deleteFailure) {
               const mapped = mapProducerApiError(deleteFailure);
               setDeleteError(mapped.message);

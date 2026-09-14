@@ -1,4 +1,5 @@
 import { css, useTheme } from '@emotion/react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
 import { Spinner } from '../components/atoms/Spinner';
 import { ErrorMessage } from '../components/molecules/ErrorMessage';
@@ -11,9 +12,16 @@ import {
 import { formatHectaresDisplay } from '../features/dashboard/format-hectares';
 import { MetricCard } from '../features/dashboard/MetricCard';
 import { PieChartPanel } from '../features/dashboard/PieChartPanel';
+import {
+  readProducerFlash,
+  SuccessFlash
+} from '../features/producers/SuccessFlash';
+import type { ProducerLocationState } from '../services/types';
 
 export function DashboardPage() {
   const theme = useTheme();
+  const location = useLocation();
+  const flash = readProducerFlash(location.state as ProducerLocationState | null);
   const { data, isLoading, isError, isFetching, refetch } =
     useGetDashboardQuery(undefined);
 
@@ -58,6 +66,8 @@ export function DashboardPage() {
           Dashboard
         </h1>
       </div>
+
+      {flash !== null ? <SuccessFlash message={flash} /> : null}
 
       {isLoading ? (
         <div

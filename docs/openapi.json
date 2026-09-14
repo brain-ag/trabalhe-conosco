@@ -136,8 +136,7 @@
             "in": "query",
             "description": "Filter by producer name (case-insensitive contains)",
             "schema": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           {
@@ -146,8 +145,7 @@
             "in": "query",
             "description": "Filter by document digits (contains)",
             "schema": {
-              "type": "string",
-              "maxLength": 14
+              "type": "string"
             }
           },
           {
@@ -156,8 +154,7 @@
             "in": "query",
             "description": "Filter by farm name (case-insensitive contains)",
             "schema": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           {
@@ -166,8 +163,7 @@
             "in": "query",
             "description": "Filter by crop name (case-insensitive contains)",
             "schema": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           }
         ],
@@ -1126,11 +1122,13 @@
           "document": {
             "type": "string",
             "example": "390.533.447-05",
-            "description": "CPF or CNPJ using digits or a known mask"
+            "description": "CPF or CNPJ using digits or a known mask",
+            "maxLength": 18
           },
           "name": {
             "type": "string",
-            "example": "Maria Silva"
+            "example": "Maria Silva",
+            "maxLength": 120
           }
         },
         "required": [
@@ -1174,6 +1172,10 @@
           "createdAt",
           "updatedAt"
         ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
       },
       "ProducerListItemDto": {
         "type": "object",
@@ -1228,10 +1230,6 @@
           "crops"
         ]
       },
-      "Object": {
-        "type": "object",
-        "properties": {}
-      },
       "PaginationMetaDto": {
         "type": "object",
         "properties": {
@@ -1278,11 +1276,13 @@
         "properties": {
           "document": {
             "type": "string",
-            "example": "390.533.447-05"
+            "example": "390.533.447-05",
+            "maxLength": 18
           },
           "name": {
             "type": "string",
-            "example": "Maria Souza"
+            "example": "Maria Souza",
+            "maxLength": 120
           }
         }
       },
@@ -1291,30 +1291,33 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Fazenda Boa Vista"
+            "example": "Fazenda Boa Vista",
+            "maxLength": 120
           },
           "city": {
             "type": "string",
-            "example": "Ribeirão Preto"
+            "example": "Ribeirão Preto",
+            "maxLength": 120
           },
           "state": {
             "type": "string",
-            "example": "SP"
+            "example": "SP",
+            "maxLength": 2
           },
           "totalArea": {
             "type": "string",
             "example": "100.50",
-            "description": "Total area in hectares as a finite non-negative decimal string"
+            "description": "Total area in hectares as a finite non-negative decimal string with at most 2 fractional digits"
           },
           "agriculturalArea": {
             "type": "string",
             "example": "60.25",
-            "description": "Agricultural area in hectares as a decimal string"
+            "description": "Agricultural area in hectares as a decimal string with at most 2 fractional digits"
           },
           "vegetationArea": {
             "type": "string",
             "example": "40.25",
-            "description": "Vegetation area in hectares as a decimal string"
+            "description": "Vegetation area in hectares as a decimal string with at most 2 fractional digits"
           }
         },
         "required": [
@@ -1361,6 +1364,17 @@
             "example": "40.25",
             "description": "Vegetation area in hectares as a decimal string"
           },
+          "crops": {
+            "example": [
+              "Soja",
+              "Milho"
+            ],
+            "description": "Distinct crop names across all harvests on this farm",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "createdAt": {
             "type": "string"
           },
@@ -1377,6 +1391,7 @@
           "totalArea",
           "agriculturalArea",
           "vegetationArea",
+          "crops",
           "createdAt",
           "updatedAt"
         ]
@@ -1386,30 +1401,33 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Fazenda Nova"
+            "example": "Fazenda Nova",
+            "maxLength": 120
           },
           "city": {
             "type": "string",
-            "example": "Campinas"
+            "example": "Campinas",
+            "maxLength": 120
           },
           "state": {
             "type": "string",
-            "example": "SP"
+            "example": "SP",
+            "maxLength": 2
           },
           "totalArea": {
             "type": "string",
             "example": "120.00",
-            "description": "Total area in hectares as a finite non-negative decimal string"
+            "description": "Total area in hectares as a finite non-negative decimal string with at most 2 fractional digits"
           },
           "agriculturalArea": {
             "type": "string",
             "example": "70.00",
-            "description": "Agricultural area in hectares as a decimal string"
+            "description": "Agricultural area in hectares as a decimal string with at most 2 fractional digits"
           },
           "vegetationArea": {
             "type": "string",
             "example": "30.00",
-            "description": "Vegetation area in hectares as a decimal string"
+            "description": "Vegetation area in hectares as a decimal string with at most 2 fractional digits"
           }
         }
       },
@@ -1418,7 +1436,8 @@
         "properties": {
           "label": {
             "type": "string",
-            "example": "Safra 2021"
+            "example": "Safra 2021",
+            "maxLength": 120
           }
         },
         "required": [
@@ -1492,7 +1511,8 @@
         "properties": {
           "label": {
             "type": "string",
-            "example": "Safra 2021/22"
+            "example": "Safra 2021/22",
+            "maxLength": 120
           }
         },
         "required": [
@@ -1504,7 +1524,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "Soja"
+            "example": "Soja",
+            "maxLength": 120
           }
         },
         "required": [

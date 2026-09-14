@@ -175,23 +175,11 @@ export function NumbersIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
-        d="M8 5v14M5.5 8.5H10M5.5 15.5H10"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <path
-        d="M14 19V9.5A2.5 2.5 0 0 1 16.5 7H19"
+        d="M10 5 8 19M16 5l-2 14M5.5 9.5h13M4.5 14.5h13"
         stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-      <path
-        d="M14 13h4.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
       />
     </svg>
   );

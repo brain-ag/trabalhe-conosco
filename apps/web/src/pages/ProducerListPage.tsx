@@ -1,5 +1,5 @@
 import { css, useTheme } from '@emotion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/atoms/Button';
 import { EmptyState } from '../components/molecules/EmptyState';
@@ -36,20 +36,37 @@ export function ProducerListPage() {
   const [filters, setFilters] = useState<ProducerFiltersValues>(
     emptyProducerFilters
   );
+  const [isRefreshing, setIsRefreshing] = useState(true);
   const flash = readProducerFlash(location.state as ProducerLocationState | null);
-  const { data, isLoading, isError, refetch, isFetching } = useListProducersQuery({
-    page,
-    pageSize: 20,
-    name: filters.name || undefined,
-    document: filters.document || undefined,
-    farm: filters.farm || undefined,
-    crop: filters.crop || undefined
-  });
+  const { data, isLoading, isError, refetch, isFetching } = useListProducersQuery(
+    {
+      page,
+      pageSize: 20,
+      name: filters.name || undefined,
+      document: filters.document || undefined,
+      farm: filters.farm || undefined,
+      crop: filters.crop || undefined
+    },
+    { refetchOnMountOrArgChange: true }
+  );
   const {
     data: dashboard,
     isLoading: cropsLoading,
     isError: cropsError
   } = useGetDashboardQuery(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsRefreshing(true);
+    void refetch().finally(() => {
+      if (!cancelled) {
+        setIsRefreshing(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.key, refetch]);
 
   const cropOptions = useMemo(() => {
     const names = new Set(
@@ -78,6 +95,7 @@ export function ProducerListPage() {
   const emptyDescription = filtersActive
     ? 'Ajuste ou limpe os filtros para ver outros resultados.'
     : 'Cadastre o primeiro produtor para começar a gerenciar fazendas e safras.';
+  const showLoading = isLoading || isRefreshing;
 
   return (
     <section
@@ -145,9 +163,9 @@ export function ProducerListPage() {
         onClear={clearFilters}
       />
 
-      {isLoading ? <LoadingState message="Carregando produtores…" /> : null}
+      {showLoading ? <LoadingState message="Carregando produtores…" /> : null}
 
-      {!isLoading && isError ? (
+      {!showLoading && isError ? (
         <div
           css={css({
             display: 'flex',
@@ -166,7 +184,7 @@ export function ProducerListPage() {
         </div>
       ) : null}
 
-      {!isLoading && !isError && data?.items.length === 0 ? (
+      {!showLoading && !isError && data?.items.length === 0 ? (
         <EmptyState
           title={emptyTitle}
           description={emptyDescription}
@@ -189,7 +207,7 @@ export function ProducerListPage() {
         />
       ) : null}
 
-      {!isLoading && !isError && data !== undefined && data.items.length > 0 ? (
+      {!showLoading && !isError && data !== undefined && data.items.length > 0 ? (
         <>
           {isFetching ? (
             <p
@@ -217,7 +235,7 @@ export function ProducerListPage() {
         </>
       ) : null}
 
-      {!isLoading && !isError && data === undefined ? (
+      {!showLoading && !isError && data === undefined ? (
         <ErrorMessage
           variant="section"
           message="Resposta inesperada ao carregar produtores."

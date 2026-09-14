@@ -200,7 +200,7 @@ describe('FarmDetailPage harvests', () => {
 
     expect(await screen.findByRole('heading', { name: 'Áreas' })).toBeInTheDocument();
     expect(screen.getByText('Área total')).toBeInTheDocument();
-    expect(screen.getByText('100,50 ha')).toBeInTheDocument();
+    expect(screen.getByText('100,5 ha')).toBeInTheDocument();
     expect(screen.getByText('Agricultável')).toBeInTheDocument();
     expect(screen.getAllByText('40,25 ha')).toHaveLength(2);
     expect(screen.getByText('Não classificado')).toBeInTheDocument();
@@ -301,7 +301,7 @@ describe('FarmDetailPage harvests', () => {
       await within(dialog).findAllByText(
         'Já existe uma safra com este rótulo nesta fazenda.'
       )
-    ).not.toHaveLength(0);
+    ).toHaveLength(1);
   });
 
   it('edits and deletes a harvest from the actions menu', async () => {
@@ -399,16 +399,24 @@ describe('FarmDetailPage harvests', () => {
     expect(within(dialog).getByText('2021')).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(/cultura/i), 'Soja');
     expect(
-      within(dialog).getByText(/já aparece nesta safra/i)
+      within(dialog).getByText(/já está nesta safra/i)
     ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
 
     expect(
-      await within(dialog).findAllByText(
+      await within(dialog).findByText(
         'Esta cultura já está associada a esta safra.'
       )
-    ).not.toHaveLength(0);
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryAllByText(
+        'Esta cultura já está associada a esta safra.'
+      )
+    ).toHaveLength(1);
+    expect(
+      within(dialog).queryByText('Esta cultura já está nesta safra.')
+    ).not.toBeInTheDocument();
   });
 
   it('associates and removes a crop only while editing', async () => {

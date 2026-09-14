@@ -1,8 +1,8 @@
 # Brain Agriculture v2 UI/UX Specification
 
-**Version:** 1.2.0
-**Last Updated:** 2026-09-12
-**Status:** Approved for Stories + post-MVP UX refinements (farm detail hierarchy)
+**Version:** 1.3.0
+**Last Updated:** 2026-09-13
+**Status:** Approved for Stories + post-MVP UX refinements (input constraints)
 **Author:** Uma (@ux-design-expert) / Delivery polish
 
 ---
@@ -54,6 +54,8 @@ Authority order applied:
 | --- | --- | --- | --- |
 | 2026-09-10 | 1.0.0 | Initial UX/UI specification for frontend stories | Uma |
 | 2026-09-12 | 1.1.0 | UF select, IBGE city combobox, area assist, brand tokens, icons, producer cover, breadcrumbs | Delivery |
+| 2026-09-12 | 1.2.0 | Farm detail hierarchy (ADR-003) | Delivery |
+| 2026-09-13 | 1.3.0 | Free-text maxLength 120; area scale ≤2 fraction digits; PT document errors (ADR-004) | Delivery |
 
 ## Information Architecture
 
@@ -497,17 +499,29 @@ Use modal dialogs for destructive confirmations and small contextual create/edit
 
 - Inputs remain text inputs with decimal-oriented input mode.
 - Labels: "Área total (ha)", "Área agricultável (ha)", "Área de vegetação (ha)".
-- Accept strings like `0`, `1250`, `1250.50`.
-- Reject obvious invalid format client-side: empty, negative, comma decimals, scientific notation, `NaN`, `Infinity`.
+- Accept strings like `0`, `1250`, `1250.50` (at most **2** fractional digits).
+- Reject obvious invalid format client-side: empty, negative, comma decimals, scientific notation, `NaN`, `Infinity`, or more than 2 fractional digits (e.g. `200.2012`).
 - When exactly two area fields are valid and one is empty, blur may auto-fill the empty field (exact decimal helpers).
-- Show **live** area allocation feedback when the sum exceeds total; disable Save while invalid.
+- Show **live** area allocation feedback when the sum exceeds total; surface the message once (prefer `agriculturalArea` path); disable Save while invalid.
 - Farm detail shows display-only usage: used/remaining hectares, percentages, and a simple progress bar (ADR-003).
+- Dashboard hectare labels format API strings for display with at most 2 fraction digits (half-up), without `Number` authority (ADR-004).
 - Backend `400 INVALID_FARM_AREAS` remains final and must be displayed.
+
+### Free-text length
+
+- Producer/farm names, city, harvest labels, crop names, and filter text inputs use `maxLength={120}` aligned with API DTOs (ADR-004).
+- Document inputs (form and filters) use `maxLength={18}` for CPF/CNPJ masks.
+- Client Zod mirrors the same ceilings; HTML `maxLength` is assistive, not authoritative.
+
+### Document errors (PT-BR)
+
+- Map `INVALID_DOCUMENT` and field details to short Portuguese messages (invalid CPF/CNPJ, format, length).
+- Map blank producer name and `RESOURCE_NOT_FOUND` to Portuguese copy in the producer mapper.
 
 ### State and City
 
 - **Estado:** required `<select>` with 27 Brazilian UFs (`AC`…`TO` + `DF`).
-- **Cidade:** combobox (`CityCombobox`) enabled after UF; filters IBGE municipalities; free text allowed; helper explains IBGE suggestions.
+- **Cidade:** combobox (`CityCombobox`) enabled after UF; filters IBGE municipalities; free text allowed (≤ 120 chars); helper explains IBGE suggestions.
 - Changing UF clears city to avoid inconsistent pairs.
 
 ### Harvests
@@ -516,6 +530,7 @@ Use modal dialogs for destructive confirmations and small contextual create/edit
 - On farm detail, cards display the label without a leading “Safra ” prefix when present (section title already says Safras).
 - List harvests newest-first when a year can be extracted from the label.
 - Duplicate label conflict in the same farm shows a contextual message.
+- Crop duplicate hint on the farm detail modal is short (“Esta cultura já está nesta safra.”) and does not echo the typed name; hide helper when a field error is already shown.
 - No calendar picker or agricultural season model is introduced.
 - Primary section CTA: **+ Nova safra**.
 
@@ -743,6 +758,7 @@ Testing rules:
 | UF select + IBGE city assist on farm form | Post-MVP UX decision (ADR-001) | Improves consistency without changing API contract; free-text city fallback remains. |
 | Icon actions and producer cover header | Post-MVP UX decision (ADR-002) | Compact actions and stronger brand presence on detail screens. |
 | Farm area summary + live allocation UX | Post-MVP UX decision (ADR-003) | Display-only usage/remaining; live invalid state disables save. |
+| Area scale ≤2 fraction digits + free-text maxLength | Post-MVP UX/API decision (ADR-004) | Clearer forms; aligned API/UI ceilings without DB typmod. |
 | Minimal design tokens only | Design system decision | Enough consistency for implementation without creating a large component library. |
 
 ## Ambiguities and Assumptions
@@ -762,14 +778,15 @@ Testing rules:
 | README/PRD Requirement | UX Coverage |
 | --- | --- |
 | CRUD producers | Producers list, producer form, producer detail, delete confirmation. |
-| CPF/CNPJ validation | CPF/CNPJ field feedback, backend error mapping, duplicate conflict state. |
+| CPF/CNPJ validation | CPF/CNPJ field feedback, backend error mapping (PT-BR), duplicate conflict state. |
 | Producer with zero or more farms | Producer detail farms section with empty and populated states. |
 | Farm fields | Farm form and farm detail summary. |
-| Area rule | Farm form live decimal validation, disabled save when exceeded, farm detail usage summary, backend `INVALID_FARM_AREAS` display. |
+| Area rule | Farm form live decimal validation (≤2 fraction digits), disabled save when exceeded, farm detail usage summary, backend `INVALID_FARM_AREAS` display (ADR-004). |
+| Free-text length | Names/city/harvest/crop ≤ 120; document mask ≤ 18 (ADR-004). |
 | Harvest registration | Farm detail harvest section, overflow menu, contextual harvest form dialog. |
 | Multiple crops by farm/harvest | Read-only chips; add via modal; remove only in harvest edit mode. |
 | Dashboard total farms | Metric card. |
-| Dashboard total hectares | Metric card. |
+| Dashboard total hectares | Metric card (display ≤2 fraction digits). |
 | Dashboard by state | PieChartPanel with textual state list. |
 | Dashboard by crop | PieChartPanel with textual crop occurrence list. |
 | Dashboard land use | PieChartPanel with agricultural/vegetation hectares. |

@@ -12,7 +12,7 @@ import {
   useCreateProducerMutation,
   useUpdateProducerMutation
 } from './api';
-import { producerFormSchema, type ProducerFormValues } from './schema';
+import { producerFormSchema, FREE_TEXT_MAX_LENGTH, type ProducerFormValues } from './schema';
 
 export interface ProducerFormProps {
   mode: 'create' | 'edit';
@@ -119,6 +119,7 @@ export function ProducerForm({
       >
         <Input
           autoComplete="name"
+          maxLength={FREE_TEXT_MAX_LENGTH}
           {...register('name')}
         />
       </FormField>
@@ -132,6 +133,7 @@ export function ProducerForm({
         <Input
           inputMode="numeric"
           autoComplete="off"
+          maxLength={18}
           {...register('document')}
         />
       </FormField>

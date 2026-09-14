@@ -152,7 +152,7 @@ describe('ProducerDetailPage', () => {
     ).toBe(false);
   });
 
-  it('confirms delete, navigates to list with success feedback', async () => {
+  it('confirms delete, navigates to dashboard with success feedback', async () => {
     const producer = buildProducer();
     jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
@@ -162,10 +162,12 @@ describe('ProducerDetailPage', () => {
         return emptyResponse(204);
       }
 
-      if (method === 'GET' && url.includes('/producers?')) {
+      if (method === 'GET' && url.includes('/dashboard')) {
         return jsonResponse({
-          items: [],
-          meta: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 }
+          totals: { farms: 0, hectares: '0' },
+          farmsByState: [],
+          crops: [],
+          landUse: { agriculturalArea: '0', vegetationArea: '0' }
         });
       }
 
@@ -195,7 +197,7 @@ describe('ProducerDetailPage', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Produtores' })
+      await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
     ).toBeInTheDocument();
     expect(
       screen.getByText('Produtor excluído com sucesso.')

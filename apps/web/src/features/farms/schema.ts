@@ -9,8 +9,14 @@ import {
 export const AREA_ALLOCATION_MESSAGE =
   'A soma de área agricultável e vegetação não pode ultrapassar a área total.';
 
+export const FREE_TEXT_MAX_LENGTH = 120;
+
 const requiredTrimmed = (message: string) =>
-  z.string().trim().min(1, message);
+  z
+    .string()
+    .trim()
+    .min(1, message)
+    .max(FREE_TEXT_MAX_LENGTH, `Use no máximo ${String(FREE_TEXT_MAX_LENGTH)} caracteres.`);
 
 const areaField = z
   .string()
@@ -18,7 +24,7 @@ const areaField = z
   .min(1, 'Informe a área em hectares.')
   .refine(
     (value) => isFiniteNonNegativeDecimalString(value),
-    'Use um decimal não negativo com ponto (ex.: 1250.50). Vírgula não é aceita.'
+    'Use um decimal não negativo com ponto e no máximo 2 casas (ex.: 1250.50). Vírgula não é aceita.'
   );
 
 export const farmFormSchema = z
@@ -49,17 +55,12 @@ export const farmFormSchema = z
           values.vegetationArea
         ) ?? AREA_ALLOCATION_MESSAGE;
 
-      for (const path of [
-        'totalArea',
-        'agriculturalArea',
-        'vegetationArea'
-      ] as const) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [path],
-          message
-        });
-      }
+      // Single path so the message is not repeated under every area field.
+      ctx.addIssue({
+        code: 'custom',
+        path: ['agriculturalArea'],
+        message
+      });
     }
   });
 

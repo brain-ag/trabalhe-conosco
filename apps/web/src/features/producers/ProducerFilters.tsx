@@ -8,6 +8,7 @@ import {
 import { Input } from '../../components/atoms/Input';
 import { Select } from '../../components/atoms/Select';
 import { FormField } from '../../components/molecules/FormField';
+import { FREE_TEXT_MAX_LENGTH } from './schema';
 
 export interface ProducerFiltersValues {
   name: string;
@@ -107,6 +108,7 @@ export function ProducerFilters({
               }}
               placeholder="Buscar por nome"
               autoComplete="off"
+              maxLength={FREE_TEXT_MAX_LENGTH}
             />
           </FormField>
         </div>
@@ -120,6 +122,7 @@ export function ProducerFilters({
               placeholder="CPF ou CNPJ"
               inputMode="numeric"
               autoComplete="off"
+              maxLength={18}
             />
           </FormField>
         </div>
@@ -132,6 +135,7 @@ export function ProducerFilters({
               }}
               placeholder="Buscar por fazenda"
               autoComplete="off"
+              maxLength={FREE_TEXT_MAX_LENGTH}
             />
           </FormField>
         </div>

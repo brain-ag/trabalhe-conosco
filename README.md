@@ -105,11 +105,12 @@ Suítes adicionais: `npm run test:api`, `npm run test:persistence`.
 
 - CRUD de produtores com validação de CPF/CNPJ
 - Fazendas por produtor, com regra de áreas (agricultável + vegetação ≤ total)
+- Áreas em hectares como strings decimais com **no máximo 2 casas fracionárias** (API + UI); textos livres com teto de 120 caracteres
 - Formulário de fazenda com UF (27 estados), autocomplete de cidade via IBGE, cálculo assistido da área restante e bloqueio de salvar se a soma exceder o total
 - Detalhe da fazenda com resumo de áreas (uso/restante + barra), safras compactas e culturas em chips
 - Safras/culturas: menu de ações por safra, adição de cultura em modal, remoção só em modo de edição
-- Dashboard: totais de fazendas/hectares e pizzas por estado, cultura e uso do solo
-- Frontend React integrado à API REST (branding verde, breadcrumbs, ícones de ação, capa no detalhe do produtor)
+- Dashboard: totais de fazendas/hectares (exibição até 2 casas) e pizzas por estado, cultura e uso do solo
+- Frontend React integrado à API REST (branding verde, breadcrumbs, ícones de ação, capa no detalhe do produtor, erros de documento em português)
 - Distribuição via Docker Compose (Postgres + API + web)
 
 Enunciado original: [`docs/requirements/challenge-readme.md`](docs/requirements/challenge-readme.md).
@@ -137,6 +138,7 @@ Logs estruturados em stdout com `requestId` (`x-request-id`); erros HTTP usam en
 - **Geografia na UI**: select de UF + sugestões de município (IBGE) no frontend; API continua com `city`/`state` texto livre — ver [ADR-001](docs/architecture/decisions/001-brazilian-geo-ux.md).
 - **Polish de UI / áreas**: assistência de cálculo de área e padrões visuais — ver [ADR-002](docs/architecture/decisions/002-ui-polish-and-area-assist.md).
 - **Detalhe da fazenda**: hierarquia visual Fazenda → Safra → Cultura (resumo de áreas, cards compactos, modal de cultura) — ver [ADR-003](docs/architecture/decisions/003-farm-detail-hierarchy-ux.md).
+- **Limites de entrada**: escala decimal de áreas (≤2 casas) e `maxLength` em textos livres/documento — ver [ADR-004](docs/architecture/decisions/004-input-constraints-and-area-scale.md).
 
 ## Documentação adicional
 

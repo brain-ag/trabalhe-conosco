@@ -46,7 +46,11 @@ describe('FarmFormPage', () => {
       route: `/producers/${producer.id}/farms/new`
     });
 
-    expect(await screen.findByRole('heading', { name: 'Nova fazenda' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Nova fazenda' })
+      ).toBeInTheDocument();
+    });
 
     await user.type(await screen.findByLabelText(/nome/i), 'Nova Fazenda');
     await user.selectOptions(screen.getByLabelText(/estado/i), 'MG');
@@ -260,5 +264,36 @@ describe('FarmFormPage', () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText('Fazenda atualizada com sucesso.')).toBeInTheDocument();
+  });
+
+  it('does not show area required errors when create form opens', async () => {
+    const producer = buildProducer();
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = requestUrl(input);
+      if (isIbgeMunicipalitiesUrl(url)) {
+        return ibgeMunicipalitiesResponse();
+      }
+      if (url.includes(`/producers/${producer.id}`)) {
+        return jsonResponse(producer);
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
+
+    renderWithProviders(<AppRoutes />, {
+      route: `/producers/${producer.id}/farms/new`
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Nova fazenda' })
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText(/área total/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Informe a área em hectares.')
+      ).not.toBeInTheDocument();
+    });
   });
 });

@@ -30,6 +30,7 @@ Após o CRUD e o dashboard mínimos, refinamentos de UX foram aplicados sem alte
 - UX mais polida para avaliação do teste técnico, sem expandir escopo funcional.
 - Testes RTL passam a mockar IBGE e a considerar autocomplete de áreas no fluxo de formulário.
 - Spec de frontend e PRD devem refletir DEC-014 e orientação geográfica como resolvidos na UI.
+- Limites posteriores de escala decimal e `maxLength` estão em [ADR-004](./004-input-constraints-and-area-scale.md).
 
 ## Alternatives considered
 

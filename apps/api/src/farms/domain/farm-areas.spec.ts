@@ -51,8 +51,18 @@ describe('assertValidFarmAreas', () => {
     }
   });
 
-  it('rejects negative, non-finite, and malformed values', () => {
-    for (const invalid of ['-1', 'NaN', 'Infinity', '01.0', '1e2', '', 'abc']) {
+  it('rejects negative, non-finite, malformed, and over-precise values', () => {
+    for (const invalid of [
+      '-1',
+      'NaN',
+      'Infinity',
+      '01.0',
+      '1e2',
+      '',
+      'abc',
+      '200.2012',
+      '5.001'
+    ]) {
       expect(() =>
         assertValidFarmAreas({
           totalArea: invalid,
